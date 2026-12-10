@@ -9,9 +9,11 @@ cfg["custom_negative_phrases"] = ["travis", "harvest", "nervous", "service", "ma
                                   "carvings", "starving", "jar of this", "chavez", "davis", "artist"]
 cfg["n_samples"] = 300 if smoke else 10000
 cfg["n_samples_val"] = 100 if smoke else 2000
-cfg["steps"] = 300 if smoke else 40000
+cfg["steps"] = 300 if smoke else 50000
 cfg["tts_batch_size"] = 25
 cfg["target_false_positives_per_hour"] = 0.2
+cfg["layer_size"] = 32 if smoke else 64
+cfg["max_negative_weight"] = 3000
 cfg["piper_sample_generator_path"] = "./piper-sample-generator"
 cfg["output_dir"] = "./jarvis_model"
 cfg["rir_paths"] = ["./mit_rirs"]
