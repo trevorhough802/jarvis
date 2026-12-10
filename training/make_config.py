@@ -7,9 +7,9 @@ cfg["model_name"] = "jarvis"
 cfg["target_phrase"] = ["jarvis", "hey jarvis", "yo jarvis", "sup jarvis", "okay jarvis"]
 cfg["custom_negative_phrases"] = ["travis", "harvest", "nervous", "service", "marvelous", "jervis",
                                   "carvings", "starving", "jar of this", "chavez", "davis", "artist"]
-cfg["n_samples"] = 300 if smoke else 6000
-cfg["n_samples_val"] = 100 if smoke else 1000
-cfg["steps"] = 300 if smoke else 15000
+cfg["n_samples"] = 300 if smoke else 10000
+cfg["n_samples_val"] = 100 if smoke else 2000
+cfg["steps"] = 300 if smoke else 40000
 cfg["tts_batch_size"] = 25
 cfg["target_false_positives_per_hour"] = 0.2
 cfg["piper_sample_generator_path"] = "./piper-sample-generator"
