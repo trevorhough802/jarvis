@@ -9,6 +9,7 @@ on:
       - ".github/workflows/train-wakeword.yml"
       - ".github/workflows/skills.yml"
       - "**.md"
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -42,7 +43,7 @@ jobs:
         env:
           PW: ${{ secrets.JARVIS_SIGNING_PASSWORD }}
         run: |
-          if [ -z "$PW" ]; then
+          if [ -z "$PW" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
             echo "::warning::No JARVIS_SIGNING_PASSWORD secret yet: building without publishing a release."
             echo "SIGN=0" >> "$GITHUB_ENV"; exit 0
           fi

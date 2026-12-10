@@ -12,16 +12,15 @@ import java.nio.FloatBuffer
  * Feed it 1280-sample (80 ms) chunks; it returns a score from 0 to 1 for each chunk.
  * The classifier file is swappable, so a custom "Jarvis" model can replace the default.
  */
-class WakeWordDetector(context: Context, classifierAsset: String = "wakeword/hey_jarvis_v0.1.onnx") : AutoCloseable {
+class WakeWordDetector(context: Context, val classifierAssets: List<String> = defaultModels(context)) : AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
     private val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(1) }
     private val melSession = env.createSession(context.assets.open("wakeword/melspectrogram.onnx").readBytes(), opts)
     private val embSession = env.createSession(context.assets.open("wakeword/embedding_model.onnx").readBytes(), opts)
-    private val clsSession = env.createSession(context.assets.open(classifierAsset).readBytes(), opts)
+    private val clsSessions = classifierAssets.map { env.createSession(context.assets.open(it).readBytes(), opts) }
 
     private val melIn = melSession.inputNames.first()
     private val embIn = embSession.inputNames.first()
-    private val clsIn = clsSession.inputNames.first()
 
     private val prevTail = FloatArray(PREV_SAMPLES)            // last 480 samples of the previous chunk
     private val melFrames = ArrayDeque<FloatArray>()            // rolling mel frames (32 values each)
@@ -36,8 +35,8 @@ class WakeWordDetector(context: Context, classifierAsset: String = "wakeword/hey
         features.clear()
     }
 
-    /** @param chunk exactly 1280 PCM16 samples. @return wake word probability 0..1 */
-    fun process(chunk: ShortArray): Float {
+    /** @param chunk exactly 1280 PCM16 samples. @return one wake word probability (0..1) per classifier */
+    fun process(chunk: ShortArray): FloatArray {
         require(chunk.size == CHUNK)
         // 1. Mel spectrogram over previous 480 samples + this chunk (gives 8 new frames).
         val input = FloatArray(PREV_SAMPLES + CHUNK)
@@ -67,25 +66,48 @@ class WakeWordDetector(context: Context, classifierAsset: String = "wakeword/hey
             }
         }
         while (features.size > FEATURE_WINDOW) features.removeFirst()
-        if (features.size < FEATURE_WINDOW) return 0f
+        if (features.size < FEATURE_WINDOW) return FloatArray(clsSessions.size)
 
-        // 3. Classifier over the last 16 embeddings (~1.3 s of audio).
+        // 3. Each classifier looks at the last 16 embeddings (~1.3 s of audio).
         val clsInput = FloatArray(FEATURE_WINDOW * 96)
         features.forEachIndexed { i, row -> System.arraycopy(row, 0, clsInput, i * 96, 96) }
+        val scores = FloatArray(clsSessions.size)
         OnnxTensor.createTensor(env, FloatBuffer.wrap(clsInput), longArrayOf(1, FEATURE_WINDOW.toLong(), 96)).use { t ->
-            clsSession.run(mapOf(clsIn to t)).use { r ->
-                @Suppress("UNCHECKED_CAST")
-                val out = r.get(0).value as Array<FloatArray>
-                return out[0][0]
+            clsSessions.forEachIndexed { i, session ->
+                session.run(mapOf(session.inputNames.first() to t)).use { r ->
+                    @Suppress("UNCHECKED_CAST")
+                    scores[i] = (r.get(0).value as Array<FloatArray>)[0][0]
+                }
             }
         }
+        return scores
     }
 
     override fun close() {
-        melSession.close(); embSession.close(); clsSession.close(); opts.close()
+        melSession.close(); embSession.close(); clsSessions.forEach { it.close() }; opts.close()
     }
 
     companion object {
+        const val CUSTOM_MODEL = "wakeword/jarvis.onnx"
+        const val STOCK_MODEL = "wakeword/hey_jarvis_v0.1.onnx"
+
+        /** Run the custom-trained "Jarvis" model (catches "Jarvis" anywhere in a sentence) alongside the
+         *  stock "Hey Jarvis" model; either one can wake Jarvis. */
+        fun defaultModels(context: Context): List<String> =
+            if (context.assets.list("wakeword")?.contains("jarvis.onnx") == true) listOf(CUSTOM_MODEL, STOCK_MODEL)
+            else listOf(STOCK_MODEL)
+
+        /**
+         * Score needed to wake, per model, from the sensitivity slider (0.2..0.9, default 0.6).
+         * Tuned on 10.7 h of everyday audio with the 2-frame rule: custom model at 0.86 gives about
+         * 0.6 false wakes/hour; stock at 0.5 gives about 0.2.
+         */
+        fun threshold(model: String, sensitivity: Float): Float =
+            if (model == CUSTOM_MODEL) 0.98f - 0.2f * sensitivity else 1.1f - sensitivity
+
+        /** A wake needs this many consecutive 80 ms frames above threshold; halves false wakes. */
+        const val CONSECUTIVE_FRAMES = 2
+
         const val SAMPLE_RATE = 16000
         const val CHUNK = 1280
         private const val PREV_SAMPLES = 480
