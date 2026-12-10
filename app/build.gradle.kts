@@ -51,6 +51,7 @@ android {
         buildConfig = true
     }
     androidResources { noCompress += "onnx" }
+    testOptions { unitTests.isReturnDefaultValues = true }
     sourceSets["main"].assets.srcDir("../remote")
 }
 
@@ -65,4 +66,5 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // real org.json so unit tests can read the skills file
 }
