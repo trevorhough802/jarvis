@@ -171,8 +171,11 @@ class MainActivity : ComponentActivity() {
             // ---- Skills
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Skills", fontWeight = FontWeight.SemiBold)
-                    SkillRegistry.skills.forEach { Text("• ${it.name}: \"${it.description}\"", fontSize = 14.sp) }
+                    Text("Skills (${SkillRegistry.skills.size})", fontWeight = FontWeight.SemiBold)
+                    SkillRegistry.skills.groupBy { it.category.ifBlank { "Other" } }.toSortedMap().forEach { (category, list) ->
+                        Text(category, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+                        list.forEach { Text("• ${it.name}: \"${it.description}\"", fontSize = 14.sp) }
+                    }
                     Text("Anything else goes to the AI.", color = Color.Gray, fontSize = 13.sp)
                 }
             }

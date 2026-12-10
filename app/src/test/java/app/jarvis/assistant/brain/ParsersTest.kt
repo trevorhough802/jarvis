@@ -42,4 +42,28 @@ class ParsersTest {
         assertEquals("1 hour and 10 minutes", Parsers.spokenDuration(4200))
         assertEquals(40, Parsers.percent("set volume to 40 percent"))
     }
+
+    @Test fun reminderTimes() {
+        assertEquals(21 to 0, Parsers.alarmTime("remind me to take 2 pills at 9 pm"))
+        assertEquals(7 to 0, Parsers.alarmTime("set an alarm at 7 am for work"))
+    }
+
+    @Test fun queries() {
+        val p = Regex("^(?:play|put on) (?<q>.+?)(?: on youtube)$", RegexOption.IGNORE_CASE)
+        assertEquals("lofi beats", Parsers.query(p, "play lofi beats on youtube"))
+        val noGroup = Regex("\\bweather\\b")
+        assertEquals("what's the weather", Parsers.query(noGroup, "what's the weather"))
+    }
+
+    @Test fun randomness() {
+        val rng = kotlin.random.Random(42)
+        assert(Parsers.random("flip a coin", rng) in listOf("Heads.", "Tails."))
+        repeat(50) {
+            val n = Parsers.random("pick a number between 5 and 7", rng).trimEnd('.').toInt()
+            assert(n in 5..7)
+        }
+        assert(Parsers.random("roll two dice", rng).contains("total"))
+        val d20 = Regex("\\d+").find(Parsers.random("roll a d20", rng))!!.value.toInt()
+        assert(d20 in 1..20)
+    }
 }

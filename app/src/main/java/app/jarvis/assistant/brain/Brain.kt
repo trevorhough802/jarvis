@@ -1,6 +1,8 @@
 package app.jarvis.assistant.brain
 
 import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -8,6 +10,10 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.location.LocationManager
 import android.media.AudioManager
+import android.os.BatteryManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.KeyEvent
 import android.net.Uri
 import android.provider.AlarmClock
 import app.jarvis.assistant.BuildConfig
@@ -33,37 +39,59 @@ class Brain(private val context: Context) {
     suspend fun handle(raw: String): Reply {
         val text = Parsers.clean(raw)
         if (text.isEmpty()) return Reply("Yes, sir?", followUp = true)
-        val skill = SkillRegistry.match(text)
-        if (skill == null) return Reply(ai.ask(text).text)
+        val (skill, query) = SkillRegistry.route(text) ?: return Reply(ai.ask(text).text)
         return try {
-            run(skill, text)
+            run(skill, text, query)
+        } catch (e: ActivityNotFoundException) {
+            Reply("I couldn't find an app on this phone that can do that, sir.")
         } catch (e: Exception) {
             Reply("Sorry sir, the ${skill.name} skill ran into a problem.")
         }
     }
 
-    private suspend fun run(skill: SkillRegistry.Skill, text: String): Reply = when (skill.action) {
+    /** Fills {input} (the part of the command the skill acts on), {text} (the whole command) and {now}. */
+    private fun fill(template: String, text: String, query: String, encode: Boolean = false): String {
+        val now = SimpleDateFormat("EEEE, MMMM d, yyyy, h:mm a zzzz", Locale.US).format(Date())
+        fun e(v: String) = if (encode) Uri.encode(v) else v
+        return template.replace("{input}", e(query)).replace("{text}", e(text)).replace("{now}", e(now))
+    }
+
+    private suspend fun run(skill: SkillRegistry.Skill, text: String, query: String): Reply = when (skill.action) {
         "stop" -> Reply("")
         "time" -> Reply("It's " + SimpleDateFormat("h:mm a", Locale.US).format(Date()) + ".")
         "date" -> Reply("Today is " + SimpleDateFormat("EEEE, MMMM d", Locale.US).format(Date()) + ".")
-        "alarm" -> alarm(text)
-        "timer" -> timer(text)
+        "alarm" -> alarm(text, fill(skill.params.optString("label", "Jarvis"), text, query))
+        "timer" -> timer(text, skill.params.optInt("seconds", 0))
         "open_app" -> openApp(text)
         "weather" -> weather(text)
         "flashlight" -> flashlight(text)
         "volume" -> volume(text)
         "switch_model" -> switchModel(text)
-        "list_skills" -> Reply("I can help with " + SkillRegistry.skills.filter { it.id != "stop" && it.id != "greeting" }
-            .joinToString(", ") { it.name.lowercase() } + ". And you can ask me anything else.")
+        "list_skills" -> listSkills()
         "whats_new" -> Reply("I'm on version ${BuildConfig.VERSION_NAME}, skills version ${SkillRegistry.version}. " +
             SkillRegistry.whatsNew.ifBlank { "" })
-        "say" -> Reply(skill.params.optString("text"), skill.followUp)
-        "ask_ai" -> Reply(ai.ask(skill.params.optString("prompt", "{input}").replace("{input}", text)).text)
-        "open_url" -> {
-            val url = skill.params.optString("url").replace("{input}", Uri.encode(text))
-            launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            Reply(skill.params.optString("reply", "Opening it now."))
+        "say" -> {
+            val options = skill.params.optJSONArray("texts")
+            val line = if (options != null && options.length() > 0) options.getString((0 until options.length()).random())
+            else skill.params.optString("text")
+            Reply(fill(line, text, query), skill.followUp)
         }
+        "ask_ai" -> Reply(ai.ask(fill(skill.params.optString("prompt", "{input}"), text, query)).text, skill.followUp)
+        "open_url" -> {
+            val url = fill(skill.params.optString("url"), text, query, encode = true)
+            try {
+                launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                val backup = skill.params.optString("fallback_url").ifBlank { throw e }
+                launch(Intent(Intent.ACTION_VIEW, Uri.parse(fill(backup, text, query, encode = true))))
+            }
+            Reply(fill(skill.params.optString("reply", "Opening it now."), text, query))
+        }
+        "intent" -> intent(skill, text, query)
+        "media" -> media(skill.params.optString("key", "play_pause"))
+        "battery" -> battery()
+        "random" -> Reply(Parsers.random(text))
+        "ringer" -> ringer(skill.params.optString("mode", "normal"))
         else -> Reply(ai.ask(text).text) // unknown action from a newer skills file: let the AI handle it
     }
 
@@ -72,19 +100,110 @@ class Brain(private val context: Context) {
         context.startActivity(intent)
     }
 
-    private fun alarm(text: String): Reply {
+    private fun listSkills(): Reply {
+        val visible = SkillRegistry.skills.filter { it.id != "stop" && it.id != "greeting" }
+        val categories = visible.map { it.category }.filter { it.isNotBlank() }.distinct()
+        if (categories.isEmpty()) {
+            return Reply("I can help with " + visible.joinToString(", ") { it.name.lowercase() } + ". And you can ask me anything else.")
+        }
+        val examples = visible.shuffled().take(3).joinToString(", or ") { "\"${it.description.trimEnd('.', '?', '!')}\"" }
+        return Reply("I know ${visible.size} skills, covering " + categories.joinToString(", ") { it.lowercase() } +
+            ". For example, try $examples. The full list is in the Jarvis app, and you can ask me anything else.")
+    }
+
+    /**
+     * Opens any Android screen or app feature described in the skills file: settings pages, camera,
+     * notes, calendar events, messages and so on. Params: action, data, type, package, extras, reply.
+     */
+    private fun intent(skill: SkillRegistry.Skill, text: String, query: String): Reply {
+        val p = skill.params
+        val i = Intent(p.optString("action", Intent.ACTION_VIEW))
+        val data = p.optString("data").takeIf { it.isNotBlank() }?.let { Uri.parse(fill(it, text, query, encode = true)) }
+        val type = p.optString("type").takeIf { it.isNotBlank() }
+        when {
+            data != null && type != null -> i.setDataAndType(data, type)
+            data != null -> i.data = data
+            type != null -> i.type = type
+        }
+        p.optString("package").takeIf { it.isNotBlank() }?.let { i.setPackage(it) }
+        p.optJSONObject("extras")?.let { ex ->
+            ex.keys().forEach { k ->
+                when (val v = ex.get(k)) {
+                    is Boolean -> i.putExtra(k, v)
+                    is Int -> i.putExtra(k, v)
+                    else -> i.putExtra(k, fill(v.toString(), text, query))
+                }
+            }
+        }
+        try {
+            launch(i)
+        } catch (e: ActivityNotFoundException) {
+            // e.g. a Samsung phone without a stock Android settings page: try the broader screen instead
+            val backup = p.optString("fallback_action").ifBlank { throw e }
+            i.action = backup
+            i.setPackage(null)
+            launch(i)
+        }
+        return Reply(fill(p.optString("reply", "Done."), text, query))
+    }
+
+    private fun media(key: String): Reply {
+        val code = when (key) {
+            "play" -> KeyEvent.KEYCODE_MEDIA_PLAY
+            "pause" -> KeyEvent.KEYCODE_MEDIA_PAUSE
+            "next" -> KeyEvent.KEYCODE_MEDIA_NEXT
+            "previous" -> KeyEvent.KEYCODE_MEDIA_PREVIOUS
+            "stop" -> KeyEvent.KEYCODE_MEDIA_STOP
+            else -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+        }
+        val am = context.getSystemService(AudioManager::class.java)
+        val t = SystemClock.uptimeMillis()
+        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0))
+        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0))
+        return Reply("") // the music itself is the answer
+    }
+
+    private fun battery(): Reply {
+        val bm = context.getSystemService(BatteryManager::class.java)
+        val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val charging = bm.isCharging
+        return Reply("Battery is at $pct percent" + (if (charging) " and charging." else "."))
+    }
+
+    private fun ringer(mode: String): Reply {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        val am = context.getSystemService(AudioManager::class.java)
+        val needsAccess = mode.startsWith("dnd") || mode == "silent"
+        if (needsAccess && !nm.isNotificationPolicyAccessGranted) {
+            launch(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            return Reply("I need Do Not Disturb access first, sir. Please switch Jarvis on in the screen I just opened, then ask again.")
+        }
+        return when (mode) {
+            "dnd_on" -> { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); Reply("Do Not Disturb is on.") }
+            "dnd_off" -> { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL); Reply("Do Not Disturb is off.") }
+            "silent" -> { am.ringerMode = AudioManager.RINGER_MODE_SILENT; Reply("Phone silenced.") }
+            "vibrate" -> { am.ringerMode = AudioManager.RINGER_MODE_VIBRATE; Reply("Phone set to vibrate.") }
+            else -> {
+                if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                am.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                Reply("Ringer is back on.")
+            }
+        }
+    }
+
+    private fun alarm(text: String, label: String): Reply {
         val (h, m) = Parsers.alarmTime(text) ?: return Reply("What time should I set the alarm for, sir?", followUp = true)
         launch(Intent(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, h)
             .putExtra(AlarmClock.EXTRA_MINUTES, m)
-            .putExtra(AlarmClock.EXTRA_MESSAGE, "Jarvis")
+            .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Jarvis" })
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
         val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h); set(Calendar.MINUTE, m) }
         return Reply("Alarm set for " + SimpleDateFormat("h:mm a", Locale.US).format(cal.time) + ".")
     }
 
-    private fun timer(text: String): Reply {
-        val secs = Parsers.timerSeconds(text) ?: return Reply("For how long, sir?", followUp = true)
+    private fun timer(text: String, defaultSeconds: Int): Reply {
+        val secs = Parsers.timerSeconds(text) ?: defaultSeconds.takeIf { it > 0 } ?: return Reply("For how long, sir?", followUp = true)
         launch(Intent(AlarmClock.ACTION_SET_TIMER)
             .putExtra(AlarmClock.EXTRA_LENGTH, secs)
             .putExtra(AlarmClock.EXTRA_MESSAGE, "Jarvis timer")

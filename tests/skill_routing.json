@@ -1,0 +1,1429 @@
+[
+ {
+  "say": "stop",
+  "skill": "stop"
+ },
+ {
+  "say": "never mind",
+  "skill": "stop"
+ },
+ {
+  "say": "Jarvis, cancel",
+  "skill": "stop"
+ },
+ {
+  "say": "no thanks",
+  "skill": "stop"
+ },
+ {
+  "say": "what time is it in Tokyo",
+  "skill": "world_time"
+ },
+ {
+  "say": "Hey Jarvis, what's the time in London?",
+  "skill": "world_time"
+ },
+ {
+  "say": "time in Sydney",
+  "skill": "world_time",
+  "query": "sydney"
+ },
+ {
+  "say": "how many days until Christmas",
+  "skill": "date_math"
+ },
+ {
+  "say": "what day is Christmas this year",
+  "skill": "date_math"
+ },
+ {
+  "say": "when is Thanksgiving",
+  "skill": "date_math"
+ },
+ {
+  "say": "how long until my birthday on May 3rd",
+  "skill": "date_math"
+ },
+ {
+  "say": "what's the date tomorrow",
+  "skill": "date_math"
+ },
+ {
+  "say": "is it a leap year",
+  "skill": "date_math"
+ },
+ {
+  "say": "what time is it",
+  "skill": "time"
+ },
+ {
+  "say": "Jarvis what's the time",
+  "skill": "time"
+ },
+ {
+  "say": "yo Jarvis, time?",
+  "skill": "time"
+ },
+ {
+  "say": "what's the date",
+  "skill": "date"
+ },
+ {
+  "say": "what day is it",
+  "skill": "date"
+ },
+ {
+  "say": "what's today's date",
+  "skill": "date"
+ },
+ {
+  "say": "what year is it",
+  "skill": "date"
+ },
+ {
+  "say": "remind me to call Mom at 5 pm",
+  "skill": "reminder",
+  "query": "call mom"
+ },
+ {
+  "say": "remind me to take 2 pills at 9 pm",
+  "skill": "reminder",
+  "query": "take 2 pills"
+ },
+ {
+  "say": "set a reminder to feed the dog tomorrow at 8",
+  "skill": "reminder",
+  "query": "feed the dog"
+ },
+ {
+  "say": "show my alarms",
+  "skill": "show_alarms"
+ },
+ {
+  "say": "cancel my 7 am alarm",
+  "skill": "show_alarms"
+ },
+ {
+  "say": "turn off the alarm",
+  "skill": "show_alarms"
+ },
+ {
+  "say": "do I have any alarms",
+  "skill": "show_alarms"
+ },
+ {
+  "say": "snooze",
+  "skill": "snooze"
+ },
+ {
+  "say": "five more minutes",
+  "skill": "snooze"
+ },
+ {
+  "say": "set an alarm for 7 am",
+  "skill": "alarm"
+ },
+ {
+  "say": "wake me up at 6:30 tomorrow",
+  "skill": "alarm"
+ },
+ {
+  "say": "alarm for 9 15 tonight",
+  "skill": "alarm"
+ },
+ {
+  "say": "start a pomodoro",
+  "skill": "pomodoro"
+ },
+ {
+  "say": "start a focus session",
+  "skill": "pomodoro"
+ },
+ {
+  "say": "take a short break",
+  "skill": "break_timer"
+ },
+ {
+  "say": "tea timer",
+  "skill": "tea_timer"
+ },
+ {
+  "say": "I'm making a cup of tea",
+  "skill": "tea_timer"
+ },
+ {
+  "say": "egg timer",
+  "skill": "egg_timer"
+ },
+ {
+  "say": "boiling some eggs",
+  "skill": "egg_timer"
+ },
+ {
+  "say": "I'm taking a power nap",
+  "skill": "nap_timer"
+ },
+ {
+  "say": "start a plank",
+  "skill": "plank_timer"
+ },
+ {
+  "say": "how much time is left on my timer",
+  "skill": "show_timers"
+ },
+ {
+  "say": "cancel the timer",
+  "skill": "show_timers"
+ },
+ {
+  "say": "set a timer for 10 minutes",
+  "skill": "timer"
+ },
+ {
+  "say": "remind me in 20 minutes to check the oven",
+  "skill": "timer"
+ },
+ {
+  "say": "countdown 30 seconds",
+  "skill": "timer"
+ },
+ {
+  "say": "pause",
+  "skill": "media_pause"
+ },
+ {
+  "say": "pause the music",
+  "skill": "media_pause"
+ },
+ {
+  "say": "stop the music",
+  "skill": "media_pause"
+ },
+ {
+  "say": "stop playing",
+  "skill": "media_pause"
+ },
+ {
+  "say": "resume",
+  "skill": "media_resume"
+ },
+ {
+  "say": "play",
+  "skill": "media_resume"
+ },
+ {
+  "say": "play some music",
+  "skill": "media_resume"
+ },
+ {
+  "say": "keep playing",
+  "skill": "media_resume"
+ },
+ {
+  "say": "unpause",
+  "skill": "media_resume"
+ },
+ {
+  "say": "next song",
+  "skill": "media_next"
+ },
+ {
+  "say": "skip",
+  "skill": "media_next"
+ },
+ {
+  "say": "skip this track",
+  "skill": "media_next"
+ },
+ {
+  "say": "play the next song",
+  "skill": "media_next"
+ },
+ {
+  "say": "previous song",
+  "skill": "media_previous"
+ },
+ {
+  "say": "go back",
+  "skill": "media_previous"
+ },
+ {
+  "say": "play the last song again",
+  "skill": "media_previous"
+ },
+ {
+  "say": "play daft punk on youtube music",
+  "skill": "youtube_music",
+  "query": "daft punk"
+ },
+ {
+  "say": "play lofi beats on YouTube",
+  "skill": "youtube",
+  "query": "lofi beats"
+ },
+ {
+  "say": "search youtube for how to tie a tie",
+  "skill": "youtube",
+  "query": "how to tie a tie"
+ },
+ {
+  "say": "show me cat videos",
+  "skill": "youtube",
+  "query": "cat videos"
+ },
+ {
+  "say": "play the Huberman Lab podcast",
+  "skill": "podcast",
+  "query": "huberman lab podcast"
+ },
+ {
+  "say": "play Back in Black",
+  "skill": "spotify",
+  "query": "back in black"
+ },
+ {
+  "say": "play some Taylor Swift on Spotify",
+  "skill": "spotify",
+  "query": "some taylor swift"
+ },
+ {
+  "say": "can you play thunderstruck by AC/DC",
+  "skill": "spotify",
+  "query": "thunderstruck by ac/dc"
+ },
+ {
+  "say": "what song is this",
+  "skill": "identify_song"
+ },
+ {
+  "say": "what's this song",
+  "skill": "identify_song"
+ },
+ {
+  "say": "shazam",
+  "skill": "identify_song"
+ },
+ {
+  "say": "show me the lyrics to Bohemian Rhapsody",
+  "skill": "lyrics",
+  "query": "bohemian rhapsody"
+ },
+ {
+  "say": "get me an Uber",
+  "skill": "rideshare_uber"
+ },
+ {
+  "say": "call an uber",
+  "skill": "rideshare_uber"
+ },
+ {
+  "say": "book a lyft",
+  "skill": "rideshare_lyft"
+ },
+ {
+  "say": "navigate to the nearest Starbucks",
+  "skill": "navigate",
+  "query": "the nearest starbucks"
+ },
+ {
+  "say": "take me home",
+  "skill": "navigate",
+  "query": "home"
+ },
+ {
+  "say": "directions to 123 Main Street",
+  "skill": "navigate",
+  "query": "123 main street"
+ },
+ {
+  "say": "give me directions to the airport",
+  "skill": "navigate",
+  "query": "the airport"
+ },
+ {
+  "say": "walking directions to the park",
+  "skill": "walk_directions",
+  "query": "the park"
+ },
+ {
+  "say": "how do I get to downtown by bus",
+  "skill": "transit_directions",
+  "query": "downtown"
+ },
+ {
+  "say": "how long will it take to get to work",
+  "skill": "travel_time",
+  "query": "work"
+ },
+ {
+  "say": "how far is Boston",
+  "skill": "travel_time",
+  "query": "boston"
+ },
+ {
+  "say": "how's traffic",
+  "skill": "travel_time"
+ },
+ {
+  "say": "how's the traffic to the airport",
+  "skill": "travel_time"
+ },
+ {
+  "say": "find a gas station near me",
+  "skill": "nearby",
+  "query": "gas station"
+ },
+ {
+  "say": "where's the nearest pharmacy",
+  "skill": "nearby",
+  "query": "pharmacy"
+ },
+ {
+  "say": "any good tacos nearby",
+  "skill": "nearby",
+  "query": "good tacos"
+ },
+ {
+  "say": "where can I park",
+  "skill": "nearby",
+  "query": "park"
+ },
+ {
+  "say": "where am I",
+  "skill": "my_location"
+ },
+ {
+  "say": "show me Paris on the map",
+  "skill": "show_map",
+  "query": "paris"
+ },
+ {
+  "say": "status of flight UA 123",
+  "skill": "flight_status",
+  "query": "ua 123"
+ },
+ {
+  "say": "where's my package",
+  "skill": "track_package"
+ },
+ {
+  "say": "track my order",
+  "skill": "track_package"
+ },
+ {
+  "say": "what's the weather in Chicago",
+  "skill": "weather_elsewhere",
+  "query": "chicago"
+ },
+ {
+  "say": "is it raining in Seattle",
+  "skill": "weather_elsewhere",
+  "query": "seattle"
+ },
+ {
+  "say": "what's the weather",
+  "skill": "weather"
+ },
+ {
+  "say": "what's the weather tomorrow",
+  "skill": "weather"
+ },
+ {
+  "say": "weather for tomorrow",
+  "skill": "weather"
+ },
+ {
+  "say": "is it going to rain",
+  "skill": "weather"
+ },
+ {
+  "say": "do I need an umbrella",
+  "skill": "weather"
+ },
+ {
+  "say": "what's the weather like today",
+  "skill": "weather"
+ },
+ {
+  "say": "when is sunset",
+  "skill": "sun_times"
+ },
+ {
+  "say": "what time is sunrise tomorrow",
+  "skill": "sun_times"
+ },
+ {
+  "say": "how's the air quality",
+  "skill": "air_quality"
+ },
+ {
+  "say": "call 555 123 4567",
+  "skill": "call_number",
+  "query": "555 123 4567"
+ },
+ {
+  "say": "call 911",
+  "skill": "emergency"
+ },
+ {
+  "say": "call an ambulance",
+  "skill": "emergency"
+ },
+ {
+  "say": "emergency",
+  "skill": "emergency"
+ },
+ {
+  "say": "call Mom",
+  "skill": "call_contact",
+  "query": "mom"
+ },
+ {
+  "say": "give Dad a call",
+  "skill": "call_contact",
+  "query": "dad"
+ },
+ {
+  "say": "text Sarah I'm running late",
+  "skill": "text_contact"
+ },
+ {
+  "say": "send a message to John",
+  "skill": "text_contact"
+ },
+ {
+  "say": "send a text",
+  "skill": "text_contact"
+ },
+ {
+  "say": "write an email",
+  "skill": "email"
+ },
+ {
+  "say": "send an email to my boss",
+  "skill": "email"
+ },
+ {
+  "say": "check my email",
+  "skill": "check_email"
+ },
+ {
+  "say": "do I have any new emails",
+  "skill": "check_email"
+ },
+ {
+  "say": "did I miss any calls",
+  "skill": "missed_calls"
+ },
+ {
+  "say": "who called me",
+  "skill": "missed_calls"
+ },
+ {
+  "say": "take a note buy batteries",
+  "skill": "note",
+  "query": "buy batteries"
+ },
+ {
+  "say": "note to self: call the plumber",
+  "skill": "note",
+  "query": "call the plumber"
+ },
+ {
+  "say": "add milk to my shopping list",
+  "skill": "shopping_list",
+  "query": "milk"
+ },
+ {
+  "say": "add dentist on Friday at 3 to my calendar",
+  "skill": "calendar_add",
+  "query": "dentist on friday at 3"
+ },
+ {
+  "say": "schedule a meeting with Alex tomorrow at noon",
+  "skill": "calendar_add",
+  "query": "alex tomorrow at noon"
+ },
+ {
+  "say": "what's on my calendar",
+  "skill": "calendar_view"
+ },
+ {
+  "say": "what do I have today",
+  "skill": "calendar_view"
+ },
+ {
+  "say": "when is my next meeting",
+  "skill": "calendar_view"
+ },
+ {
+  "say": "am I free tomorrow afternoon",
+  "skill": "calendar_view"
+ },
+ {
+  "say": "show me pictures of puppies",
+  "skill": "images",
+  "query": "puppies"
+ },
+ {
+  "say": "wikipedia Nikola Tesla",
+  "skill": "wikipedia",
+  "query": "nikola tesla"
+ },
+ {
+  "say": "search amazon for AA batteries",
+  "skill": "shopping",
+  "query": "aa batteries"
+ },
+ {
+  "say": "how much does a PS5 cost",
+  "skill": "shopping",
+  "query": "ps5"
+ },
+ {
+  "say": "search for the best pizza in town",
+  "skill": "google_search",
+  "query": "the best pizza in town"
+ },
+ {
+  "say": "google how tall is the Eiffel tower",
+  "skill": "google_search",
+  "query": "how tall is the eiffel tower"
+ },
+ {
+  "say": "look up the hours for Costco",
+  "skill": "google_search",
+  "query": "the hours for costco"
+ },
+ {
+  "say": "what's the news",
+  "skill": "news"
+ },
+ {
+  "say": "latest headlines",
+  "skill": "news"
+ },
+ {
+  "say": "read me the news",
+  "skill": "news"
+ },
+ {
+  "say": "news about SpaceX",
+  "skill": "news_topic",
+  "query": "spacex"
+ },
+ {
+  "say": "did the Patriots win",
+  "skill": "sports",
+  "query": "patriots"
+ },
+ {
+  "say": "what's the score of the Celtics game",
+  "skill": "sports",
+  "query": "celtics game"
+ },
+ {
+  "say": "when do the Red Sox play",
+  "skill": "sports",
+  "query": "red sox"
+ },
+ {
+  "say": "how's Tesla stock doing",
+  "skill": "stocks",
+  "query": "tesla stock"
+ },
+ {
+  "say": "price of bitcoin",
+  "skill": "stocks",
+  "query": "bitcoin"
+ },
+ {
+  "say": "how is the stock market doing",
+  "skill": "stocks",
+  "query": "stock market"
+ },
+ {
+  "say": "how much is 50 euros in dollars",
+  "skill": "currency"
+ },
+ {
+  "say": "what's the exchange rate for yen",
+  "skill": "currency"
+ },
+ {
+  "say": "what movies are playing",
+  "skill": "movies"
+ },
+ {
+  "say": "how fast is my wifi",
+  "skill": "speed_test"
+ },
+ {
+  "say": "run a speed test",
+  "skill": "speed_test"
+ },
+ {
+  "say": "how much battery do I have",
+  "skill": "battery"
+ },
+ {
+  "say": "battery",
+  "skill": "battery"
+ },
+ {
+  "say": "is my phone charging",
+  "skill": "battery"
+ },
+ {
+  "say": "what's my battery level",
+  "skill": "battery"
+ },
+ {
+  "say": "status report",
+  "skill": "status_report"
+ },
+ {
+  "say": "run diagnostics",
+  "skill": "status_report"
+ },
+ {
+  "say": "turn on do not disturb",
+  "skill": "dnd_on"
+ },
+ {
+  "say": "do not disturb",
+  "skill": "dnd_on"
+ },
+ {
+  "say": "don't disturb me",
+  "skill": "dnd_on"
+ },
+ {
+  "say": "turn on sleep mode",
+  "skill": "dnd_on"
+ },
+ {
+  "say": "turn off do not disturb",
+  "skill": "dnd_off"
+ },
+ {
+  "say": "dnd off",
+  "skill": "dnd_off"
+ },
+ {
+  "say": "turn the ringer back on",
+  "skill": "ringer_on"
+ },
+ {
+  "say": "turn off vibrate",
+  "skill": "ringer_on"
+ },
+ {
+  "say": "unmute my phone",
+  "skill": "ringer_on"
+ },
+ {
+  "say": "silence my phone",
+  "skill": "silent"
+ },
+ {
+  "say": "put my phone on silent",
+  "skill": "silent"
+ },
+ {
+  "say": "mute my phone",
+  "skill": "silent"
+ },
+ {
+  "say": "put my phone on vibrate",
+  "skill": "vibrate"
+ },
+ {
+  "say": "vibrate mode",
+  "skill": "vibrate"
+ },
+ {
+  "say": "turn on wifi",
+  "skill": "wifi"
+ },
+ {
+  "say": "turn off Wi-Fi",
+  "skill": "wifi"
+ },
+ {
+  "say": "open wifi settings",
+  "skill": "wifi"
+ },
+ {
+  "say": "turn on bluetooth",
+  "skill": "bluetooth"
+ },
+ {
+  "say": "connect my earbuds",
+  "skill": "bluetooth"
+ },
+ {
+  "say": "turn off mobile data",
+  "skill": "mobile_data"
+ },
+ {
+  "say": "turn on airplane mode",
+  "skill": "airplane"
+ },
+ {
+  "say": "turn on my hotspot",
+  "skill": "hotspot"
+ },
+ {
+  "say": "turn on location",
+  "skill": "location_settings"
+ },
+ {
+  "say": "turn on NFC",
+  "skill": "nfc"
+ },
+ {
+  "say": "turn the brightness up",
+  "skill": "brightness"
+ },
+ {
+  "say": "make the screen dimmer",
+  "skill": "brightness"
+ },
+ {
+  "say": "brighter",
+  "skill": "brightness"
+ },
+ {
+  "say": "turn on dark mode",
+  "skill": "dark_mode"
+ },
+ {
+  "say": "turn on the blue light filter",
+  "skill": "dark_mode"
+ },
+ {
+  "say": "turn on battery saver",
+  "skill": "battery_saver"
+ },
+ {
+  "say": "low power mode",
+  "skill": "battery_saver"
+ },
+ {
+  "say": "what's draining my battery",
+  "skill": "battery_usage"
+ },
+ {
+  "say": "change my ringtone",
+  "skill": "sound_settings"
+ },
+ {
+  "say": "open notification settings",
+  "skill": "notification_settings"
+ },
+ {
+  "say": "how much storage do I have left",
+  "skill": "storage"
+ },
+ {
+  "say": "free up some space",
+  "skill": "storage"
+ },
+ {
+  "say": "manage my apps",
+  "skill": "app_settings"
+ },
+ {
+  "say": "make the font size bigger",
+  "skill": "accessibility"
+ },
+ {
+  "say": "accessibility settings",
+  "skill": "accessibility"
+ },
+ {
+  "say": "cast my screen to the TV",
+  "skill": "cast"
+ },
+ {
+  "say": "screen mirroring",
+  "skill": "cast"
+ },
+ {
+  "say": "turn on my vpn",
+  "skill": "vpn"
+ },
+ {
+  "say": "change my keyboard",
+  "skill": "keyboard"
+ },
+ {
+  "say": "change the time zone",
+  "skill": "date_settings"
+ },
+ {
+  "say": "change my pin",
+  "skill": "security"
+ },
+ {
+  "say": "what android version am I running",
+  "skill": "about_phone"
+ },
+ {
+  "say": "check for system updates",
+  "skill": "about_phone"
+ },
+ {
+  "say": "developer options",
+  "skill": "developer"
+ },
+ {
+  "say": "change my wallpaper",
+  "skill": "wallpaper"
+ },
+ {
+  "say": "show the volume controls",
+  "skill": "volume_panel"
+ },
+ {
+  "say": "open settings",
+  "skill": "settings"
+ },
+ {
+  "say": "settings",
+  "skill": "settings"
+ },
+ {
+  "say": "take a picture",
+  "skill": "camera"
+ },
+ {
+  "say": "open the camera",
+  "skill": "camera"
+ },
+ {
+  "say": "say cheese",
+  "skill": "camera"
+ },
+ {
+  "say": "take a selfie",
+  "skill": "selfie"
+ },
+ {
+  "say": "record a video",
+  "skill": "video"
+ },
+ {
+  "say": "start recording",
+  "skill": "video"
+ },
+ {
+  "say": "show me my photos",
+  "skill": "gallery"
+ },
+ {
+  "say": "open my gallery",
+  "skill": "gallery"
+ },
+ {
+  "say": "take a screenshot",
+  "skill": "coming_soon"
+ },
+ {
+  "say": "lock my phone",
+  "skill": "coming_soon"
+ },
+ {
+  "say": "read my texts",
+  "skill": "coming_soon"
+ },
+ {
+  "say": "restart my phone",
+  "skill": "coming_soon"
+ },
+ {
+  "say": "update yourself",
+  "skill": "update_self"
+ },
+ {
+  "say": "are you up to date",
+  "skill": "update_self"
+ },
+ {
+  "say": "open Spotify",
+  "skill": "open_app"
+ },
+ {
+  "say": "launch Instagram",
+  "skill": "open_app"
+ },
+ {
+  "say": "open the google maps app",
+  "skill": "open_app"
+ },
+ {
+  "say": "start Netflix",
+  "skill": "open_app"
+ },
+ {
+  "say": "turn on the flashlight",
+  "skill": "flashlight"
+ },
+ {
+  "say": "flashlight off",
+  "skill": "flashlight"
+ },
+ {
+  "say": "lights on",
+  "skill": "flashlight"
+ },
+ {
+  "say": "turn the volume up",
+  "skill": "volume"
+ },
+ {
+  "say": "volume to 50 percent",
+  "skill": "volume"
+ },
+ {
+  "say": "louder",
+  "skill": "volume"
+ },
+ {
+  "say": "I can't hear you",
+  "skill": "volume"
+ },
+ {
+  "say": "mute",
+  "skill": "volume"
+ },
+ {
+  "say": "switch to Claude",
+  "skill": "switch_model"
+ },
+ {
+  "say": "use ChatGPT",
+  "skill": "switch_model"
+ },
+ {
+  "say": "what can you do",
+  "skill": "skills"
+ },
+ {
+  "say": "help",
+  "skill": "skills"
+ },
+ {
+  "say": "what can I ask you",
+  "skill": "skills"
+ },
+ {
+  "say": "what's new",
+  "skill": "whats_new"
+ },
+ {
+  "say": "what version are you",
+  "skill": "whats_new"
+ },
+ {
+  "say": "what does ubiquitous mean",
+  "skill": "define",
+  "query": "ubiquitous"
+ },
+ {
+  "say": "define serendipity",
+  "skill": "define",
+  "query": "serendipity"
+ },
+ {
+  "say": "how do you spell necessary",
+  "skill": "spell",
+  "query": "necessary"
+ },
+ {
+  "say": "how is rhythm spelled",
+  "skill": "spell",
+  "query": "rhythm"
+ },
+ {
+  "say": "how do you say thank you in Japanese",
+  "skill": "translate"
+ },
+ {
+  "say": "translate where is the bathroom to Spanish",
+  "skill": "translate"
+ },
+ {
+  "say": "what's hello in French",
+  "skill": "translate"
+ },
+ {
+  "say": "what's another word for happy",
+  "skill": "synonym"
+ },
+ {
+  "say": "what rhymes with orange",
+  "skill": "synonym"
+ },
+ {
+  "say": "what's 15 percent of 80",
+  "skill": "math"
+ },
+ {
+  "say": "what is 12 times 7",
+  "skill": "math"
+ },
+ {
+  "say": "234 divided by 6",
+  "skill": "math"
+ },
+ {
+  "say": "what's the square root of 144",
+  "skill": "math"
+ },
+ {
+  "say": "calculate 19 + 23",
+  "skill": "math"
+ },
+ {
+  "say": "what is 7 - 3",
+  "skill": "math"
+ },
+ {
+  "say": "what's a 20 percent tip on 64 dollars",
+  "skill": "tip"
+ },
+ {
+  "say": "split the bill 4 ways",
+  "skill": "tip"
+ },
+ {
+  "say": "convert 5 miles to kilometers",
+  "skill": "convert"
+ },
+ {
+  "say": "how many cups in a quart",
+  "skill": "convert"
+ },
+ {
+  "say": "what's 30 degrees celsius in fahrenheit",
+  "skill": "convert"
+ },
+ {
+  "say": "10 pounds in kg",
+  "skill": "convert"
+ },
+ {
+  "say": "how many calories in a banana",
+  "skill": "nutrition"
+ },
+ {
+  "say": "how much protein is in an egg",
+  "skill": "nutrition"
+ },
+ {
+  "say": "is coffee healthy",
+  "skill": "nutrition"
+ },
+ {
+  "say": "what's my bmi",
+  "skill": "nutrition"
+ },
+ {
+  "say": "how do I make pancakes",
+  "skill": "recipe"
+ },
+ {
+  "say": "recipe for chili",
+  "skill": "recipe"
+ },
+ {
+  "say": "how long should I bake chicken breast",
+  "skill": "recipe"
+ },
+ {
+  "say": "what's for dinner",
+  "skill": "recipe"
+ },
+ {
+  "say": "how do I treat a burn",
+  "skill": "first_aid"
+ },
+ {
+  "say": "what should I do if someone is choking",
+  "skill": "first_aid"
+ },
+ {
+  "say": "help me calm down",
+  "skill": "breathing"
+ },
+ {
+  "say": "I'm stressed",
+  "skill": "breathing"
+ },
+ {
+  "say": "start a meditation",
+  "skill": "meditate"
+ },
+ {
+  "say": "give me a quick workout",
+  "skill": "workout"
+ },
+ {
+  "say": "stretches for my back",
+  "skill": "workout"
+ },
+ {
+  "say": "I can't sleep",
+  "skill": "sleep_help"
+ },
+ {
+  "say": "tell me a joke",
+  "skill": "joke"
+ },
+ {
+  "say": "know any good jokes",
+  "skill": "joke"
+ },
+ {
+  "say": "make me laugh",
+  "skill": "joke"
+ },
+ {
+  "say": "tell me a joke about cats",
+  "skill": "joke"
+ },
+ {
+  "say": "tell me a fun fact",
+  "skill": "fun_fact"
+ },
+ {
+  "say": "tell me something interesting",
+  "skill": "fun_fact"
+ },
+ {
+  "say": "give me a motivational quote",
+  "skill": "quote"
+ },
+ {
+  "say": "motivate me",
+  "skill": "quote"
+ },
+ {
+  "say": "I need motivation",
+  "skill": "quote"
+ },
+ {
+  "say": "tell me a riddle",
+  "skill": "riddle"
+ },
+ {
+  "say": "quiz me",
+  "skill": "trivia"
+ },
+ {
+  "say": "ask me a trivia question",
+  "skill": "trivia"
+ },
+ {
+  "say": "tell me a bedtime story",
+  "skill": "story"
+ },
+ {
+  "say": "write me a haiku about rain",
+  "skill": "story"
+ },
+ {
+  "say": "sing me a song",
+  "skill": "story"
+ },
+ {
+  "say": "would you rather fight one horse sized duck or 100 duck sized horses",
+  "skill": "would_you_rather"
+ },
+ {
+  "say": "give me a tongue twister",
+  "skill": "tongue_twister"
+ },
+ {
+  "say": "cheer me up",
+  "skill": "compliment"
+ },
+ {
+  "say": "I'm having a bad day",
+  "skill": "compliment"
+ },
+ {
+  "say": "roast me",
+  "skill": "roast"
+ },
+ {
+  "say": "should I get pizza or tacos",
+  "skill": "decide"
+ },
+ {
+  "say": "help me decide",
+  "skill": "decide"
+ },
+ {
+  "say": "what should I watch",
+  "skill": "decide"
+ },
+ {
+  "say": "I'm bored",
+  "skill": "bored"
+ },
+ {
+  "say": "what's my horoscope",
+  "skill": "horoscope"
+ },
+ {
+  "say": "flip a coin",
+  "skill": "coin"
+ },
+ {
+  "say": "heads or tails",
+  "skill": "coin"
+ },
+ {
+  "say": "roll a dice",
+  "skill": "dice"
+ },
+ {
+  "say": "roll two dice",
+  "skill": "dice"
+ },
+ {
+  "say": "roll a d20",
+  "skill": "dice"
+ },
+ {
+  "say": "pick a number between 1 and 50",
+  "skill": "random_number"
+ },
+ {
+  "say": "give me a random number",
+  "skill": "random_number"
+ },
+ {
+  "say": "rock paper scissors",
+  "skill": "rps"
+ },
+ {
+  "say": "play rock paper scissors",
+  "skill": "rps"
+ },
+ {
+  "say": "magic 8 ball will I win",
+  "skill": "magic_8_ball"
+ },
+ {
+  "say": "thank you",
+  "skill": "thanks"
+ },
+ {
+  "say": "thanks Jarvis",
+  "skill": "thanks"
+ },
+ {
+  "say": "good job",
+  "skill": "thanks"
+ },
+ {
+  "say": "good morning",
+  "skill": "good_morning"
+ },
+ {
+  "say": "morning",
+  "skill": "good_morning"
+ },
+ {
+  "say": "good night",
+  "skill": "good_night"
+ },
+ {
+  "say": "goodnight Jarvis",
+  "skill": "good_night"
+ },
+ {
+  "say": "I'm going to bed",
+  "skill": "good_night"
+ },
+ {
+  "say": "I'm home",
+  "skill": "im_home"
+ },
+ {
+  "say": "who are you",
+  "skill": "who_are_you"
+ },
+ {
+  "say": "what's your name",
+  "skill": "who_are_you"
+ },
+ {
+  "say": "who made you",
+  "skill": "who_made_you"
+ },
+ {
+  "say": "are you alive",
+  "skill": "are_you_real"
+ },
+ {
+  "say": "I love you",
+  "skill": "love"
+ },
+ {
+  "say": "you're the best",
+  "skill": "love"
+ },
+ {
+  "say": "sorry",
+  "skill": "sorry"
+ },
+ {
+  "say": "suit up",
+  "skill": "suit_up"
+ },
+ {
+  "say": "I am Iron Man",
+  "skill": "suit_up"
+ },
+ {
+  "say": "party mode",
+  "skill": "party_mode"
+ },
+ {
+  "say": "how are you",
+  "skill": "greeting"
+ },
+ {
+  "say": "hey Jarvis how's it going",
+  "skill": "greeting"
+ },
+ {
+  "say": "you there",
+  "skill": "greeting"
+ },
+ {
+  "say": "who was the 16th president",
+  "skill": null
+ },
+ {
+  "say": "what is the capital of Australia",
+  "skill": null
+ },
+ {
+  "say": "explain quantum computing simply",
+  "skill": null
+ },
+ {
+  "say": "why is the sky blue",
+  "skill": null
+ },
+ {
+  "say": "what's the meaning of life",
+  "skill": null
+ }
+]

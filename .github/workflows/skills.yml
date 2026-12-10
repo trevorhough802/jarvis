@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "remote/**"
+      - "tests/**"
+  pull_request:
+    paths:
+      - "remote/**"
+      - "tests/**"
   workflow_dispatch:
 
 jobs:
@@ -12,19 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate skills file
-        run: |
-          python3 - <<'PY'
-          import json, re
-          d = json.load(open("remote/jarvis.json"))
-          assert isinstance(d["version"], int)
-          ids = set()
-          for s in d["skills"]:
-              assert s["id"] not in ids, "duplicate id " + s["id"]
-              ids.add(s["id"])
-              for p in s["patterns"]:
-                  re.compile(p)
-          print("ok:", len(ids), "skills, version", d["version"])
-          PY
+      - name: Validate skills and check sample commands reach the right skill
+        run: python3 tests/check_skills.py
       - name: Ping phones
+        if: github.event_name != 'pull_request'
         run: curl -s -d "skills" https://ntfy.sh/jarvis-b3115fd7a8eb894c26ec58e5 > /dev/null
