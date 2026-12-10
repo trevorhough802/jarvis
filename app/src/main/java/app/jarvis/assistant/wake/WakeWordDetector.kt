@@ -12,7 +12,7 @@ import java.nio.FloatBuffer
  * Feed it 1280-sample (80 ms) chunks; it returns a score from 0 to 1 for each chunk.
  * The classifier file is swappable, so a custom "Jarvis" model can replace the default.
  */
-class WakeWordDetector(context: Context, classifierAsset: String = "wakeword/hey_jarvis_v0.1.onnx") : AutoCloseable {
+class WakeWordDetector(context: Context, classifierAsset: String = defaultModel(context)) : AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
     private val opts = OrtSession.SessionOptions().apply { setIntraOpNumThreads(1) }
     private val melSession = env.createSession(context.assets.open("wakeword/melspectrogram.onnx").readBytes(), opts)
@@ -86,6 +86,11 @@ class WakeWordDetector(context: Context, classifierAsset: String = "wakeword/hey
     }
 
     companion object {
+        /** Prefer the custom-trained "Jarvis" model; fall back to the stock "Hey Jarvis" model. */
+        fun defaultModel(context: Context): String =
+            if (context.assets.list("wakeword")?.contains("jarvis.onnx") == true) "wakeword/jarvis.onnx"
+            else "wakeword/hey_jarvis_v0.1.onnx"
+
         const val SAMPLE_RATE = 16000
         const val CHUNK = 1280
         private const val PREV_SAMPLES = 480
