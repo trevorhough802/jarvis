@@ -116,6 +116,7 @@ class ListenerService : Service() {
             val chunk = ShortArray(WakeWordDetector.CHUNK)
             var record: AudioRecord? = null
             var cooldown = 0
+            val hits = IntArray(detector.classifierAssets.size)
             try {
                 while (running) {
                     if (paused) {
@@ -142,11 +143,18 @@ class ListenerService : Service() {
                         read += n
                     }
                     if (read < chunk.size) continue
-                    val score = detector.process(chunk)
-                    if (cooldown > 0) { cooldown--; continue }
-                    lastScore = score
-                    val threshold = 1f - Prefs.sensitivity(applicationContext)
-                    if (score >= threshold) {
+                    val scores = detector.process(chunk)
+                    if (cooldown > 0) { cooldown--; hits.fill(0); continue }
+                    lastScore = scores.maxOrNull() ?: 0f
+                    val sensitivity = Prefs.sensitivity(applicationContext)
+                    var wake = false
+                    scores.forEachIndexed { i, sc ->
+                        val th = WakeWordDetector.threshold(detector.classifierAssets[i], sensitivity)
+                        hits[i] = if (sc >= th) hits[i] + 1 else 0
+                        if (hits[i] >= WakeWordDetector.CONSECUTIVE_FRAMES) wake = true
+                    }
+                    if (wake) {
+                        hits.fill(0)
                         paused = true
                         main.post { onWake() }
                     }
