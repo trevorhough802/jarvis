@@ -48,7 +48,8 @@ object Parsers {
     /** "alarm for 7:30 pm" -> (19, 30). "6 in the morning" -> (6, 0). Returns null if no time found. */
     fun alarmTime(text: String): Pair<Int, Int>? {
         val t = text.lowercase().replace(".", "")
-        val m = Regex("\\b(\\d{1,2})(?::(\\d{2})|\\s(\\d{2})\\b)?\\s*(am|pm|a m|p m)?").find(t.substringAfter(" for ", t)) ?: return null
+        val re = Regex("\\b(\\d{1,2})(?::(\\d{2})|\\s(\\d{2})\\b)?\\s*(am|pm|a m|p m)?")
+        val m = re.find(timePart(t)) ?: re.find(t) ?: return null
         var h = m.groupValues[1].toInt()
         val min = (m.groupValues[2].ifEmpty { m.groupValues[3] }).ifEmpty { "0" }.toInt()
         val ampm = m.groupValues[4].replace(" ", "")
@@ -58,6 +59,12 @@ object Parsers {
         if (am && h == 12) h = 0
         if (h > 23 || min > 59) return null
         return h to min
+    }
+
+    /** The words after the last " for " or " at ": "remind me to take 2 pills at 9 pm" -> "9 pm". */
+    private fun timePart(t: String): String {
+        val cut = listOf(" for ", " at ").map { t.lastIndexOf(it) to it.length }.maxByOrNull { it.first } ?: return t
+        return if (cut.first < 0) t else t.substring(cut.first + cut.second)
     }
 
     /** Words that follow "open"/"launch"/"start": "open spotify please" -> "spotify" */
@@ -103,5 +110,40 @@ object Parsers {
         if (m > 0) parts += "$m minute${if (m > 1) "s" else ""}"
         if (s > 0) parts += "$s second${if (s > 1) "s" else ""}"
         return parts.joinToString(" and ")
+    }
+
+    /**
+     * The part of a command a skill acts on. Skill patterns mark it with a named group "q":
+     * "(?<q>.+) on youtube" turns "play lofi beats on youtube" into "lofi beats".
+     * Falls back to the whole command when the pattern has no "q" group.
+     */
+    fun query(pattern: Regex, text: String): String {
+        val m = pattern.toPattern().matcher(text)
+        if (!m.find()) return text
+        val q = runCatching { m.group("q") }.getOrNull()?.trim()?.trim(',', '.', '?', '!')?.trim()
+        return if (q.isNullOrEmpty()) text else q
+    }
+
+    /** Coin flips, dice and random numbers: "roll two dice", "pick a number between 1 and 50". */
+    fun random(text: String, rng: kotlin.random.Random = kotlin.random.Random): String {
+        val t = text.lowercase()
+        if (Regex("\\b(coin|heads|tails)\\b").containsMatchIn(t)) {
+            return if (rng.nextBoolean()) "Heads." else "Tails."
+        }
+        val range = Regex("(?:between|from)\\s+(-?\\d+)\\s+(?:and|to)\\s+(-?\\d+)").find(t)
+        if (range != null) {
+            val a = range.groupValues[1].toInt(); val b = range.groupValues[2].toInt()
+            return "${rng.nextInt(minOf(a, b), maxOf(a, b) + 1)}."
+        }
+        val sided = Regex("\\bd(\\d{1,3})\\b|(\\d{1,3})[- ]sided").find(t)
+        val sides = sided?.let { (it.groupValues[1].ifEmpty { it.groupValues[2] }).toIntOrNull() }?.takeIf { it >= 2 } ?: 6
+        if (Regex("\\b(dice|die|roll)\\b").containsMatchIn(t) || sided != null) {
+            val countWord = Regex("\\b(\\d|one|two|three|four|five|six)\\s+(?:dice|die|d\\d)").find(t)?.groupValues?.get(1)
+            val count = (countWord?.let { num(it) } ?: 1).coerceIn(1, 6)
+            val rolls = List(count) { rng.nextInt(1, sides + 1) }
+            return if (count == 1) "You rolled a ${rolls[0]}."
+            else "You rolled ${rolls.joinToString(", ")}, for a total of ${rolls.sum()}."
+        }
+        return "${rng.nextInt(1, 101)}."
     }
 }

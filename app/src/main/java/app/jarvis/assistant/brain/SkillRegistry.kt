@@ -18,6 +18,7 @@ object SkillRegistry {
         val action: String,
         val params: JSONObject,
         val followUp: Boolean,
+        val category: String = "",
     )
 
     @Volatile var version = 0; private set
@@ -67,6 +68,7 @@ object SkillRegistry {
                 action = s.getString("action"),
                 params = s.optJSONObject("params") ?: JSONObject(),
                 followUp = s.optBoolean("follow_up", false),
+                category = s.optString("category"),
             )
         }
         skills = list
@@ -78,5 +80,14 @@ object SkillRegistry {
         Log.e("Jarvis", "bad skills file", e); false
     }
 
-    fun match(text: String): Skill? = skills.firstOrNull { s -> s.patterns.any { it.containsMatchIn(text) } }
+    fun match(text: String): Skill? = route(text)?.first
+
+    /** The first skill whose pattern matches, plus the part of the command it acts on (see Parsers.query). */
+    fun route(text: String): Pair<Skill, String>? {
+        for (s in skills) {
+            val p = s.patterns.firstOrNull { it.containsMatchIn(text) } ?: continue
+            return s to Parsers.query(p, text)
+        }
+        return null
+    }
 }

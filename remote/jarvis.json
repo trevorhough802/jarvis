@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "whats_new": "Jarvis prototype: wake word, voice replies, alarms, timers, apps, weather, flashlight, volume, and questions answered by AI.",
+  "version": 2,
+  "whats_new": "Over a hundred new skills: music and YouTube, navigation and nearby places, reminders, notes, calendar events, settings like Wi-Fi and Do Not Disturb, battery, camera, translations, conversions, recipes, jokes and more. Ask me what can you do.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
     "models": {
@@ -10,7 +10,13 @@
       "anthropic": "claude-sonnet-5-5",
       "openai": "gpt-5-mini"
     },
-    "fallback_order": ["gemini", "groq", "openrouter", "anthropic", "openai"],
+    "fallback_order": [
+      "gemini",
+      "groq",
+      "openrouter",
+      "anthropic",
+      "openai"
+    ],
     "temperature_unit": "fahrenheit"
   },
   "skills": [
@@ -18,93 +24,2513 @@
       "id": "stop",
       "name": "Stop",
       "description": "Say stop, cancel or never mind.",
-      "patterns": ["^(stop|cancel|never ?mind|nothing|forget it|shut up|be quiet)$"],
+      "category": "Basics",
+      "tier": "common",
+      "patterns": [
+        "^(stop|cancel|never ?mind|nothing|forget it|shut up|be quiet|that'?s all|no thanks?( you)?|nope)$"
+      ],
       "action": "stop"
+    },
+    {
+      "id": "world_time",
+      "name": "World clock",
+      "description": "What time is it in Tokyo?",
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat time is it (?:in|over in) (?<q>.+)",
+        "\\b(?:what'?s|what is) the time (?:in|over in) (?<q>.+)",
+        "^(?:the )?time in (?<q>.+)",
+        "\\btime difference (?:between|with|to) (?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Right now it is {now}. The user asks: '{text}'. Answer with the current local time there in one short sentence, mentioning the day if it differs. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "date_math",
+      "name": "Date math",
+      "description": "How many days until Christmas?",
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\bhow (?:many|long) (?:days|weeks|months|sleeps|hours) (?:until|till|til|before|since|ago)\\b",
+        "\\bhow long (?:until|till|til|is it until) (?<q>.+)",
+        "\\bwhat (?:day|date) (?:is|was|will be|falls on) (?<q>(?!it\\b|today\\b).+)",
+        "\\bwhat'?s the date (?<q>tomorrow|yesterday|next .+|in .+)",
+        "\\bwhen is (?<q>(?:christmas|thanksgiving|easter|halloween|new year'?s|valentine'?s|mother'?s day|father'?s day|labor day|memorial day|independence day|the 4th of july|hanukkah|diwali|ramadan|lunar new year).*)",
+        "\\bhow old (?:will|would) i be\\b",
+        "\\bwhat week (?:of the year )?is it\\b",
+        "\\bis (?:it|this) a leap year\\b",
+        "\\bwhen is the next (?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Right now it is {now}. Answer this date question precisely in one short sentence: '{text}'. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
     },
     {
       "id": "time",
       "name": "Time",
       "description": "What time is it?",
-      "patterns": ["\\bwhat('?s| is) the time\\b", "\\bwhat time is it\\b", "^time$", "\\bcurrent time\\b"],
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat('?s| is) the time\\b",
+        "\\bwhat time is it\\b",
+        "^time$",
+        "\\bcurrent time\\b",
+        "^(do you have|got) the time$"
+      ],
       "action": "time"
     },
     {
       "id": "date",
       "name": "Date",
       "description": "What's the date today?",
-      "patterns": ["\\bwhat('?s| is) (the )?(date|day)\\b", "\\bwhat day is it\\b", "\\btoday'?s date\\b"],
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat('?s| is) (the )?(date|day)\\b",
+        "\\bwhat day is it\\b",
+        "\\btoday'?s date\\b",
+        "\\bwhat (month|year) is it\\b"
+      ],
       "action": "date"
+    },
+    {
+      "id": "reminder",
+      "name": "Reminders",
+      "description": "Remind me to call Mom at 5 PM.",
+      "category": "Productivity",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?remind me (?:to|about|that) (?<q>.+?)(?: (?:at|tomorrow|tonight|this|in the|on|by) .*)?$",
+        "^(?:set|create|make) (?:a|me a) reminder (?:to|for|about) (?<q>.+?)(?: (?:at|tomorrow|tonight|this|in the|on|by) .*)?$"
+      ],
+      "action": "alarm",
+      "params": {
+        "label": "{input}"
+      }
+    },
+    {
+      "id": "show_alarms",
+      "name": "Show alarms",
+      "description": "Show my alarms.",
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\b(show|list|see|check|what are|open)( me)? (my |all |the )?alarms\\b",
+        "\\b(cancel|delete|remove|turn off|disable) (my |the |all )?(\\S+ ){0,3}alarms?\\b",
+        "\\bdo i have (any )?alarms\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.SHOW_ALARMS",
+        "reply": "Here are your alarms, sir."
+      }
+    },
+    {
+      "id": "snooze",
+      "name": "Snooze",
+      "description": "Snooze the alarm.",
+      "category": "Clock",
+      "tier": "less_common",
+      "patterns": [
+        "^(snooze|snooze (it|the alarm|alarm)|five more minutes)$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.SNOOZE_ALARM",
+        "reply": "Snoozed."
+      }
     },
     {
       "id": "alarm",
       "name": "Alarms",
       "description": "Set an alarm for 7 AM.",
-      "patterns": ["\\balarm\\b", "\\bwake me( up)?\\b"],
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\balarm\\b",
+        "\\bwake me( up)?\\b"
+      ],
       "action": "alarm"
+    },
+    {
+      "id": "pomodoro",
+      "name": "Focus timer",
+      "description": "Start a pomodoro.",
+      "category": "Clock",
+      "tier": "less_common",
+      "patterns": [
+        "\\bpomodoro\\b",
+        "\\b(start|begin) (a )?(focus|study|work) (session|timer|block)\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 1500
+      }
+    },
+    {
+      "id": "break_timer",
+      "name": "Break timer",
+      "description": "Start a short break.",
+      "category": "Clock",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(start|take) a (short |quick )?break\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 300
+      }
+    },
+    {
+      "id": "tea_timer",
+      "name": "Tea timer",
+      "description": "Tea timer.",
+      "category": "Clock",
+      "tier": "rare",
+      "patterns": [
+        "\\btea timer\\b",
+        "\\b(brew|steep|making) (some |a )?(cup of )?tea\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 240
+      }
+    },
+    {
+      "id": "egg_timer",
+      "name": "Egg timer",
+      "description": "Boil an egg.",
+      "category": "Clock",
+      "tier": "rare",
+      "patterns": [
+        "\\begg timer\\b",
+        "^(i'?m )?(boil|boiling|making) (an |some |a few |two |\\d )?(hard |soft )?(boiled )?eggs?$"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 540
+      }
+    },
+    {
+      "id": "nap_timer",
+      "name": "Power nap",
+      "description": "I'm taking a power nap.",
+      "category": "Clock",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(power ?nap|taking a nap|nap timer|wake me in a bit)\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 1200
+      }
+    },
+    {
+      "id": "plank_timer",
+      "name": "Plank timer",
+      "description": "Plank timer.",
+      "category": "Clock",
+      "tier": "rare",
+      "patterns": [
+        "\\bplank\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 60
+      }
+    },
+    {
+      "id": "meditate",
+      "name": "Meditation timer",
+      "description": "Start a 10 minute meditation.",
+      "category": "Food & health",
+      "tier": "rare",
+      "patterns": [
+        "\\b(meditat(e|ion)|mindfulness)\\b"
+      ],
+      "action": "timer",
+      "params": {
+        "seconds": 600
+      }
+    },
+    {
+      "id": "show_timers",
+      "name": "Show timers",
+      "description": "How long is left on my timer?",
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\b(how (much time|long) is left|time left) on (my |the )?timer\\b",
+        "\\b(show|check|cancel|stop|delete) (my |the )?timers?\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.SHOW_TIMERS",
+        "reply": "Here are your timers.",
+        "fallback_action": "android.intent.action.SHOW_ALARMS"
+      }
     },
     {
       "id": "timer",
       "name": "Timers",
       "description": "Set a timer for 10 minutes.",
-      "patterns": ["\\btimer\\b", "\\bcount ?down\\b", "\\bremind me in\\b"],
+      "category": "Clock",
+      "tier": "common",
+      "patterns": [
+        "\\btimer\\b",
+        "\\bcount ?down\\b",
+        "\\bremind me in\\b"
+      ],
       "action": "timer"
     },
     {
-      "id": "open_app",
-      "name": "Open apps",
-      "description": "Open Spotify.",
-      "patterns": ["^(please )?(open|launch|start|run|bring up) "],
-      "action": "open_app"
+      "id": "media_pause",
+      "name": "Pause music",
+      "description": "Pause.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(pause|stop)( the| my)?( music| song| track| video| playback| podcast| it| this)?$",
+        "^(stop|pause) (playing|the music|music)$",
+        "^hold the music$"
+      ],
+      "action": "media",
+      "params": {
+        "key": "pause"
+      }
+    },
+    {
+      "id": "media_resume",
+      "name": "Resume music",
+      "description": "Resume the music.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(resume|unpause|continue|keep playing|play)( the| my)?( music| song| track| video| playback| podcast| it| some music)?$",
+        "^(start|put on) (the |some )?music$"
+      ],
+      "action": "media",
+      "params": {
+        "key": "play"
+      }
+    },
+    {
+      "id": "media_next",
+      "name": "Next song",
+      "description": "Next song.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(next|skip)( this| the)?( song| track| one| video| episode| it)?$",
+        "^(play )?the next (song|track|one)$",
+        "^skip ahead$"
+      ],
+      "action": "media",
+      "params": {
+        "key": "next"
+      }
+    },
+    {
+      "id": "media_previous",
+      "name": "Previous song",
+      "description": "Previous song.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(previous|last|go back|back)( the)?( song| track| one)?$",
+        "^play (the )?(previous|last) (song|track|one)( again)?$",
+        "^(replay|restart) (this|the) (song|track)$"
+      ],
+      "action": "media",
+      "params": {
+        "key": "previous"
+      }
+    },
+    {
+      "id": "youtube_music",
+      "name": "YouTube Music",
+      "description": "Play Daft Punk on YouTube Music.",
+      "category": "Music & media",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:play|search(?: for)?|find|put on) (?<q>.+?) on youtube music$",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*search youtube music for (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://music.youtube.com/search?q={input}",
+        "reply": "Finding {input} on YouTube Music."
+      }
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "description": "Play cat videos on YouTube.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:play|search(?: for)?|find|show me|watch|look up|put on|pull up) (?<q>.+?) (?:on|in) youtube$",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:search|look up|check) youtube (?:for )?(?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*youtube (?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:watch|show me) (?:a |some )?(?<q>.+ videos?)$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.youtube.com/results?search_query={input}",
+        "reply": "Here's {input} on YouTube."
+      }
+    },
+    {
+      "id": "podcast",
+      "name": "Podcasts",
+      "description": "Play the Huberman podcast.",
+      "category": "Music & media",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:play|put on|find) (?:the |my )?(?<q>.+? podcast)(?: on spotify)?$",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:play|put on) (?:the )?(?:latest|newest) (?:episode of )?(?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "spotify:search:{input}",
+        "reply": "Looking up {input}.",
+        "fallback_url": "https://open.spotify.com/search/{input}"
+      }
+    },
+    {
+      "id": "spotify",
+      "name": "Play music",
+      "description": "Play Back in Black.",
+      "category": "Music & media",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:play|put on|queue up|blast) (?!rock,? paper|a game|trivia|would you rather)(?<q>.+?)(?: on spotify| on my phone| for me)?$",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*search spotify (?:for )?(?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "spotify:search:{input}",
+        "reply": "Finding {input} on Spotify.",
+        "fallback_url": "https://open.spotify.com/search/{input}"
+      }
+    },
+    {
+      "id": "identify_song",
+      "name": "Song finder",
+      "description": "What song is this?",
+      "category": "Music & media",
+      "tier": "less_common",
+      "patterns": [
+        "\\bwhat (song|music|track) is (this|that|playing)\\b",
+        "\\bwhat'?s (this|that) song\\b",
+        "\\bname (this|that) (tune|song)\\b",
+        "\\bwho sings (this|that)\\b",
+        "\\bidentify (this|the) song\\b",
+        "^shazam( this| it)?$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "com.google.android.googlequicksearchbox.MUSIC_SEARCH",
+        "reply": "Listening for the song, sir."
+      }
+    },
+    {
+      "id": "lyrics",
+      "name": "Lyrics",
+      "description": "Show the lyrics to Thunderstruck.",
+      "category": "Music & media",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:show me |get |find |pull up |look up )?(?:the )?lyrics (?:to|for|of) (?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:what are )?(?:the )?(?<q>.+) lyrics$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}%20lyrics",
+        "reply": "Here are the lyrics to {input}."
+      }
+    },
+    {
+      "id": "rideshare_uber",
+      "name": "Uber",
+      "description": "Get me an Uber.",
+      "category": "Navigation & travel",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(get|call|order|book|request)( me)? an? uber\\b",
+        "^uber( me)?( home)?$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://m.uber.com/ul/?action=setPickup&pickup=my_location",
+        "reply": "Opening Uber, sir."
+      }
+    },
+    {
+      "id": "rideshare_lyft",
+      "name": "Lyft",
+      "description": "Get me a Lyft.",
+      "category": "Navigation & travel",
+      "tier": "rare",
+      "patterns": [
+        "\\b(get|call|order|book|request)( me)? an? lyft\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "lyft://ridetype?id=lyft",
+        "reply": "Opening Lyft, sir.",
+        "fallback_url": "https://ride.lyft.com"
+      }
+    },
+    {
+      "id": "navigate",
+      "name": "Navigation",
+      "description": "Navigate to the nearest Starbucks.",
+      "category": "Navigation & travel",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:navigate|take me|drive me|route me|directions|give me directions|start navigation|guide me)(?: home)?(?: to| towards)? (?<q>.+)",
+        "^(?:let's go|head) to (?<q>.+)",
+        "^(?:navigate|take me|directions) (?<q>home|to work|work)$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "google.navigation:q={input}",
+        "reply": "Starting directions to {input}.",
+        "fallback_url": "https://www.google.com/maps/dir/?api=1&destination={input}"
+      }
+    },
+    {
+      "id": "walk_directions",
+      "name": "Walking directions",
+      "description": "Walking directions to the park.",
+      "category": "Navigation & travel",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:walking|walk) (?:directions|route) to (?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*walk (?:me )?to (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "google.navigation:q={input}&mode=w",
+        "reply": "Walking directions to {input}.",
+        "fallback_url": "https://www.google.com/maps/dir/?api=1&destination={input}&travelmode=walking"
+      }
+    },
+    {
+      "id": "transit_directions",
+      "name": "Transit directions",
+      "description": "How do I get downtown by bus?",
+      "category": "Navigation & travel",
+      "tier": "less_common",
+      "patterns": [
+        "\\bhow do i get to (?<q>.+?) by (?:bus|train|subway|transit|public transport)",
+        "\\b(?:bus|train|transit|subway) (?:directions|route) to (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/maps/dir/?api=1&destination={input}&travelmode=transit",
+        "reply": "Here's the transit route to {input}."
+      }
+    },
+    {
+      "id": "travel_time",
+      "name": "Travel time and traffic",
+      "description": "How long to get to the airport?",
+      "category": "Navigation & travel",
+      "tier": "common",
+      "patterns": [
+        "\\bhow (?:long|far) (?:will it take |does it take |would it take |is it )?(?:to get|to drive|to walk|to bike|from here) to (?<q>.+)",
+        "\\bhow long is the (?:drive|walk|ride) to (?<q>.+)",
+        "\\bhow'?s (?:the )?traffic (?:to|on|near|going to) (?<q>.+)",
+        "\\bhow far (?:away )?is (?<q>.+)",
+        "\\b(?:what'?s|check|how is|how'?s) (?:the )?traffic\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/maps/dir/?api=1&destination={input}",
+        "reply": "Here's the route and traffic to {input}."
+      }
+    },
+    {
+      "id": "nearby",
+      "name": "Find nearby places",
+      "description": "Find a gas station near me.",
+      "category": "Navigation & travel",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:where(?:'?s| is) (?:the |a )?(?:nearest|closest)|find (?:me )?(?:the |a |some )?(?:nearest|closest)?|show me (?:the |a |some )?(?:nearest|closest)?|any|is there an?|are there any|look for (?:a |some )?) ?(?<q>.+?) (?:near me|nearby|around here|close by|near here|in the area)$",
+        "\\bwhere(?:'?s| is) the (?:nearest|closest) (?<q>.+)",
+        "^(?:nearest|closest) (?<q>.+)",
+        "\\bwhere can i (?:get|find|buy|grab) (?:a |some )?(?<q>.+?)(?: near me| nearby| around here)?$",
+        "\\bwhere can i (?<q>park|charge my car|get gas)\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "geo:0,0?q={input}",
+        "reply": "Here's {input} nearby.",
+        "fallback_url": "https://www.google.com/maps/search/?api=1&query={input}"
+      }
+    },
+    {
+      "id": "my_location",
+      "name": "Where am I",
+      "description": "Where am I?",
+      "category": "Navigation & travel",
+      "tier": "less_common",
+      "patterns": [
+        "^where am i( right now)?$",
+        "\\bshow (me )?my (current )?location\\b",
+        "\\bwhat'?s my (current )?location\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/maps/@?api=1&map_action=map",
+        "reply": "Here's where you are."
+      }
+    },
+    {
+      "id": "show_map",
+      "name": "Maps",
+      "description": "Show me Paris on the map.",
+      "category": "Navigation & travel",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:show|find|look up|pull up)(?: me)? (?<q>.+?) on (?:the |a )?map$",
+        "\\bwhere(?:'?s| is) (?<q>.+?) (?:on the map|located)$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "geo:0,0?q={input}",
+        "reply": "Here's {input} on the map.",
+        "fallback_url": "https://www.google.com/maps/search/?api=1&query={input}"
+      }
+    },
+    {
+      "id": "flight_status",
+      "name": "Flight status",
+      "description": "Status of flight UA 123.",
+      "category": "Navigation & travel",
+      "tier": "rare",
+      "patterns": [
+        "\\b(?:status of |is |track |check )?(?:flight|my flight) (?<q>[a-z]{2}\\s?\\d{1,4})\\b",
+        "\\bflight (?<q>[a-z]{2}\\s?\\d{1,4}) status\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q=flight%20{input}",
+        "reply": "Checking flight {input}."
+      }
+    },
+    {
+      "id": "track_package",
+      "name": "Track a package",
+      "description": "Track my package.",
+      "category": "Navigation & travel",
+      "tier": "rare",
+      "patterns": [
+        "\\b(?:track|where(?:'?s| is)) (?:my |the |a )?(?:package|parcel|order|delivery)(?: (?<q>[a-z0-9]{8,}))?"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={text}",
+        "reply": "Here's the package tracker."
+      }
+    },
+    {
+      "id": "weather_elsewhere",
+      "name": "Weather elsewhere",
+      "description": "What's the weather in Chicago?",
+      "category": "Weather",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:weather|forecast|temperature)(?: like)? (?:in|for|at) (?<q>(?!the (?:morning|afternoon|evening|weekend)|today|tomorrow|tonight|this |next |now)[a-z].+?)(?: today| tomorrow| this week| right now)?$",
+        "\\bis it (?:raining|snowing|hot|cold) in (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q=weather%20{input}",
+        "reply": "Here's the weather in {input}."
+      }
+    },
+    {
+      "id": "sun_times",
+      "name": "Sunrise and sunset",
+      "description": "When is sunset?",
+      "category": "Weather",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:when|what time) (?:is|does) (?:the )?(?<q>sunrise|sunset|sun (?:rise|set|come up|go down))\\b",
+        "^(?<q>sunrise|sunset)( time)?( today| tomorrow)?$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}%20time",
+        "reply": "Here are today's sun times."
+      }
+    },
+    {
+      "id": "air_quality",
+      "name": "Air quality",
+      "description": "How's the air quality?",
+      "category": "Weather",
+      "tier": "rare",
+      "patterns": [
+        "\\b(air quality|aqi|pollen( count)?|uv index)\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={text}",
+        "reply": "Here's the latest."
+      }
     },
     {
       "id": "weather",
       "name": "Weather",
       "description": "What's the weather tomorrow?",
-      "patterns": ["\\bweather\\b", "\\bforecast\\b", "\\b(is it|will it) (going to )?(rain|snow)\\b", "\\bhow (hot|cold|warm) is it\\b", "\\btemperature (outside|today|tomorrow)\\b"],
+      "category": "Weather",
+      "tier": "common",
+      "patterns": [
+        "\\bweather\\b",
+        "\\bforecast\\b",
+        "\\b(is it|will it) (going to )?(rain|snow)\\b",
+        "\\bhow (hot|cold|warm) is it\\b",
+        "\\btemperature (outside|today|tomorrow)\\b",
+        "\\bdo i need (an umbrella|a jacket|a coat)\\b",
+        "\\bwhat should i wear\\b"
+      ],
       "action": "weather"
+    },
+    {
+      "id": "call_number",
+      "name": "Dial a number",
+      "description": "Call 555 123 4567.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:call|dial|phone|ring) (?<q>\\+?\\d[\\d \\-()]{2,}\\d)$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "tel:{input}",
+        "reply": "Dialing {input}. Press call when ready, sir."
+      }
+    },
+    {
+      "id": "emergency",
+      "name": "Emergency call",
+      "description": "Call 911.",
+      "category": "Calls & messages",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(call|dial|get|phone) (911|9 1 1|emergency services|the police|an ambulance|the fire department)\\b",
+        "^emergency$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "tel:911",
+        "reply": "The dialer is ready with 911, sir. Press call if you need them."
+      }
+    },
+    {
+      "id": "call_contact",
+      "name": "Call someone",
+      "description": "Call Mom.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:call|phone|ring|facetime|video call) (?<q>.+)$",
+        "^give (?<q>.+?) a (?:call|ring)$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.DIAL",
+        "reply": "Calling contacts by name arrives with my phone actions update, so I've opened the dialer for {input}."
+      }
+    },
+    {
+      "id": "text_contact",
+      "name": "Send a text",
+      "description": "Text Sarah I'm running late.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:text|message|send (?:a )?(?:text|message|sms) to) (?<q>.+)$",
+        "^send (?<q>\\w+) a (?:text|message)\\b",
+        "^(?:send|write) (?:a )?(?:text|message|sms)$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.VIEW",
+        "data": "sms:",
+        "reply": "Texting contacts by voice arrives with my phone actions update. Messages is open for you, sir."
+      }
+    },
+    {
+      "id": "email",
+      "name": "Email",
+      "description": "Write an email.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:write|send|compose|draft|start) (?:an |a new )?e-?mail\\b",
+        "^e-?mail (?<q>.+)"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.SENDTO",
+        "data": "mailto:",
+        "reply": "Here's a new email, sir."
+      }
+    },
+    {
+      "id": "check_email",
+      "name": "Check email",
+      "description": "Check my email.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "\\b(check|open|read|show)( me)? (my )?(e-?mail|inbox|gmail)\\b",
+        "\\bdo i have (any )?(new )?e-?mails?\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://mail.google.com/",
+        "reply": "Here's your inbox."
+      }
+    },
+    {
+      "id": "missed_calls",
+      "name": "Call log",
+      "description": "Did I miss any calls?",
+      "category": "Calls & messages",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(missed|recent) calls?\\b",
+        "\\bmiss(ed)? (any )?calls?\\b",
+        "\\bcall (log|history)\\b",
+        "\\bwho called( me)?\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.VIEW",
+        "type": "vnd.android.cursor.dir/calls",
+        "reply": "Here's your call log."
+      }
+    },
+    {
+      "id": "note",
+      "name": "Notes",
+      "description": "Take a note: buy batteries.",
+      "category": "Productivity",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:take|make|write|jot|create|add) (?:a |down a |me a )?(?:quick )?note(?: that| saying| to self)?:? (?<q>.+)",
+        "^note to self:? (?<q>.+)",
+        "^(?:take|make|write) (?:a )?note$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "com.google.android.gms.actions.CREATE_NOTE",
+        "type": "text/plain",
+        "extras": {
+          "android.intent.extra.TEXT": "{input}"
+        },
+        "fallback_action": "android.intent.action.SEND",
+        "reply": "Noted, sir."
+      }
+    },
+    {
+      "id": "shopping_list",
+      "name": "Shopping list",
+      "description": "Add milk to my shopping list.",
+      "category": "Productivity",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:add|put) (?<q>.+?) (?:to|on) (?:my |the )?(?:shopping|grocery|groceries|to ?do|todo) list$",
+        "^(?:we|i) need (?:more |some )?(?<q>.+?) from the store$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "com.google.android.gms.actions.CREATE_NOTE",
+        "type": "text/plain",
+        "extras": {
+          "android.intent.extra.TEXT": "{input}",
+          "android.intent.extra.TITLE": "Shopping list"
+        },
+        "fallback_action": "android.intent.action.SEND",
+        "reply": "Added {input} to the list."
+      }
+    },
+    {
+      "id": "calendar_add",
+      "name": "Add to calendar",
+      "description": "Add dentist on Friday to my calendar.",
+      "category": "Productivity",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:add|put|schedule|create|make|book|set up) (?:an? )?(?:event|meeting|appointment)?(?: for| called)? ?(?<q>.+?) (?:to|on|in) (?:my |the )?calendar$",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:schedule|create|add|book|set up) (?:an? )?(?:event|meeting|appointment) (?:for |called |with |about )?(?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:schedule|book|create|add) (?:an? )?(?:event|meeting|appointment)$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.INSERT",
+        "data": "content://com.android.calendar/events",
+        "extras": {
+          "title": "{input}"
+        },
+        "reply": "Here's the new event, sir. Check the time and tap save."
+      }
+    },
+    {
+      "id": "calendar_view",
+      "name": "Calendar",
+      "description": "What's on my calendar?",
+      "category": "Productivity",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat'?s (on )?my (calendar|schedule|agenda)\\b",
+        "\\b(show|open|check)( me)? my (calendar|schedule|agenda)\\b",
+        "\\bwhat do i have (today|tomorrow|this week|going on|scheduled|planned)\\b",
+        "\\bam i free\\b",
+        "\\bwhen is my next (meeting|appointment|event)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.VIEW",
+        "data": "content://com.android.calendar/time",
+        "reply": "Here's your calendar. I'll be able to read it aloud after the phone actions update."
+      }
+    },
+    {
+      "id": "images",
+      "name": "Image search",
+      "description": "Show me pictures of puppies.",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:show me|find|search for|pull up) (?:some )?(?:pictures|images|photos|pics) (?:of|for) (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?tbm=isch&q={input}",
+        "reply": "Here are pictures of {input}."
+      }
+    },
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia",
+      "description": "Wikipedia Nikola Tesla.",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "\\bwikipedia (?:for |about |on )?(?<q>.+)",
+        "(?<q>.+) on wikipedia$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://en.wikipedia.org/wiki/Special:Search?search={input}",
+        "reply": "Here's the Wikipedia page for {input}."
+      }
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping",
+      "description": "Search Amazon for AA batteries.",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:search|look|check|shop)(?: on)? amazon (?:for )?(?<q>.+)",
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:find|buy|order|look up) (?<q>.+?) on amazon$",
+        "\\bhow much (?:does|do|is|are) (?:a |an |the )?(?<q>.+?) cost\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.amazon.com/s?k={input}",
+        "reply": "Here's {input} on Amazon."
+      }
+    },
+    {
+      "id": "google_search",
+      "name": "Web search",
+      "description": "Search for the best pizza in town.",
+      "category": "Search & info",
+      "tier": "common",
+      "patterns": [
+        "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:search|google|look up|search the web|search google|search online|bing)(?: for| about)? (?<q>.+)",
+        "^(?:show me|find me) (?:results|websites|pictures|images|photos) (?:of|for|about) (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}",
+        "reply": "Here are the results for {input}."
+      }
+    },
+    {
+      "id": "news",
+      "name": "News",
+      "description": "What's the news?",
+      "category": "Search & info",
+      "tier": "common",
+      "patterns": [
+        "^(?:what'?s|what is) (?:in )?the news(?: today)?$",
+        "\\b(?:latest|today'?s|top|breaking) (?:news|headlines)\\b",
+        "^(?:the )?(?:news|headlines)$",
+        "\\b(?:read|give|show|tell) me the (?:news|headlines)\\b",
+        "\\bwhat'?s happening in the world\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://news.google.com/",
+        "reply": "Here are today's headlines, sir."
+      }
+    },
+    {
+      "id": "news_topic",
+      "name": "News on a topic",
+      "description": "What's the latest news about SpaceX?",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:news|headlines) (?:about|on|for|from) (?<q>.+)",
+        "\\blatest (?:on|about) (?<q>.+)"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://news.google.com/search?q={input}",
+        "reply": "Here's the latest on {input}."
+      }
+    },
+    {
+      "id": "sports",
+      "name": "Sports scores",
+      "description": "Did the Patriots win?",
+      "category": "Search & info",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:what'?s|what was|what is) the (?:score|final score) (?:of |in )?(?:the )?(?<q>.+)",
+        "\\bdid the (?<q>.+?) win\\b",
+        "\\bwhen (?:do|does) the (?<q>.+?) play\\b",
+        "\\bwho won the (?<q>.+? game)\\b",
+        "\\b(?<q>.+?) (?:score|scores|schedule|standings)$"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}",
+        "reply": "Here's the latest on the {input}."
+      }
+    },
+    {
+      "id": "stocks",
+      "name": "Stocks and crypto",
+      "description": "How's Tesla stock doing?",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:how is |how'?s |what'?s |what is )?(?:the )?(?<q>.+? (?:stock|shares|share price))(?: doing| today| at| price)?$",
+        "\\b(?:price of|how much is) (?<q>bitcoin|ethereum|dogecoin|solana|crypto.*|.+ stock)\\b",
+        "\\bstock price (?:of|for) (?<q>.+)",
+        "\\bhow(?:'?s| is) the (?<q>stock market|market|dow|nasdaq|s&p.*) doing\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}",
+        "reply": "Here's {input}."
+      }
+    },
+    {
+      "id": "currency",
+      "name": "Currency rates",
+      "description": "How much is 50 euros in dollars?",
+      "category": "Search & info",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?<q>[\\d,.]+ (?:us |canadian |australian )?(?:dollars?|euros?|british pounds|pounds sterling|gbp|yen|pesos?|rupees?|francs?|yuan|won|bitcoin) (?:in|to|into) .+)",
+        "\\bexchange rate\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q={input}",
+        "reply": "Here's the current rate."
+      }
+    },
+    {
+      "id": "movies",
+      "name": "Movie times",
+      "description": "What movies are playing?",
+      "category": "Search & info",
+      "tier": "rare",
+      "patterns": [
+        "\\bwhat movies are (playing|showing|out)\\b",
+        "\\bmovie (times|showtimes)\\b",
+        "\\bwhat'?s (playing )?at the (movies|cinema|theater)\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://www.google.com/search?q=movies%20near%20me",
+        "reply": "Here's what's playing near you."
+      }
+    },
+    {
+      "id": "speed_test",
+      "name": "Internet speed test",
+      "description": "How fast is my internet?",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(speed ?test|how fast is my (internet|wifi|connection))\\b",
+        "\\btest my (internet|wifi|connection)\\b"
+      ],
+      "action": "open_url",
+      "params": {
+        "url": "https://fast.com",
+        "reply": "Running a speed test."
+      }
+    },
+    {
+      "id": "battery",
+      "name": "Battery",
+      "description": "How much battery do I have?",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "^(?!.*\\b(draining|eating|using)\\b).*\\bbattery\\b(?! sav| usage| settings)",
+        "\\bhow much (charge|juice|power)\\b",
+        "\\bam i charging\\b",
+        "\\bis (my )?phone charging\\b"
+      ],
+      "action": "battery"
+    },
+    {
+      "id": "status_report",
+      "name": "Status report",
+      "description": "Status report.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "^(status( report)?|sit rep|sitrep|system status|run (a )?diagnostics?|diagnostics)$"
+      ],
+      "action": "battery"
+    },
+    {
+      "id": "dnd_on",
+      "name": "Do Not Disturb on",
+      "description": "Turn on Do Not Disturb.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(turn on|enable|activate|start|switch on|put on|go into) (do not disturb|dnd|focus mode|sleep mode|bedtime mode)\\b",
+        "^(do not disturb|dnd)( on)?$",
+        "\\bdon'?t (disturb|bother) me\\b",
+        "\\bhold (all )?(my )?(calls|notifications)\\b"
+      ],
+      "action": "ringer",
+      "params": {
+        "mode": "dnd_on"
+      }
+    },
+    {
+      "id": "dnd_off",
+      "name": "Do Not Disturb off",
+      "description": "Turn off Do Not Disturb.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(turn off|disable|deactivate|stop|switch off|end|exit) (do not disturb|dnd|focus mode|sleep mode|bedtime mode)\\b",
+        "^(do not disturb|dnd) off$"
+      ],
+      "action": "ringer",
+      "params": {
+        "mode": "dnd_off"
+      }
+    },
+    {
+      "id": "ringer_on",
+      "name": "Ringer on",
+      "description": "Turn the ringer back on.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(turn|switch) (the |my )?(ringer|ringtone|sound) (back )?on\\b",
+        "\\b(unmute|unsilence) (my |the )?(phone|ringer)\\b",
+        "\\b(normal|sound|ring) mode\\b",
+        "\\bturn off (silent|vibrate)( mode)?\\b"
+      ],
+      "action": "ringer",
+      "params": {
+        "mode": "normal"
+      }
+    },
+    {
+      "id": "silent",
+      "name": "Silent mode",
+      "description": "Silence my phone.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(silence|silent mode|mute) (my |the )?(phone|ringer|ringtone|notifications)\\b",
+        "\\b(put|set|switch) (my |the )?phone (on|to) silent\\b",
+        "^silent mode( on)?$",
+        "\\bturn (the )?ringer off\\b"
+      ],
+      "action": "ringer",
+      "params": {
+        "mode": "silent"
+      }
+    },
+    {
+      "id": "vibrate",
+      "name": "Vibrate mode",
+      "description": "Put my phone on vibrate.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bvibrate\\b"
+      ],
+      "action": "ringer",
+      "params": {
+        "mode": "vibrate"
+      }
+    },
+    {
+      "id": "wifi",
+      "name": "Wi-Fi",
+      "description": "Turn on Wi-Fi.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bwi-?fi\\b",
+        "\\binternet (settings|connection)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.panel.action.WIFI",
+        "reply": "Here are your Wi-Fi controls.",
+        "fallback_action": "android.settings.WIFI_SETTINGS"
+      }
+    },
+    {
+      "id": "bluetooth",
+      "name": "Bluetooth",
+      "description": "Turn on Bluetooth.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bblue ?tooth\\b",
+        "\\b(pair|connect) (my |the )?(headphones|earbuds|buds|speaker|car)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.BLUETOOTH_SETTINGS",
+        "reply": "Here are your Bluetooth settings."
+      }
+    },
+    {
+      "id": "mobile_data",
+      "name": "Mobile data",
+      "description": "Turn off mobile data.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(mobile|cellular|cell) data\\b",
+        "\\bdata usage\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.panel.action.INTERNET_CONNECTIVITY",
+        "reply": "Here are your connection controls.",
+        "fallback_action": "android.settings.DATA_USAGE_SETTINGS"
+      }
+    },
+    {
+      "id": "airplane",
+      "name": "Airplane mode",
+      "description": "Turn on airplane mode.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(airplane|aeroplane|flight) mode\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.AIRPLANE_MODE_SETTINGS",
+        "reply": "Here's airplane mode, sir. Android lets only you flip that switch."
+      }
+    },
+    {
+      "id": "hotspot",
+      "name": "Hotspot",
+      "description": "Turn on my hotspot.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(hot ?spot|tether(ing)?)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.TETHER_SETTINGS",
+        "reply": "Here are your hotspot settings.",
+        "fallback_action": "android.settings.WIRELESS_SETTINGS"
+      }
+    },
+    {
+      "id": "location_settings",
+      "name": "Location",
+      "description": "Turn on location.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(location|gps) (services|settings|on|off)\\b",
+        "\\bturn (on|off) (my |the )?(location|gps)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS",
+        "reply": "Here are your location settings."
+      }
+    },
+    {
+      "id": "nfc",
+      "name": "NFC",
+      "description": "Turn on NFC.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bnfc\\b",
+        "\\b(tap to pay|contactless) settings\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.panel.action.NFC",
+        "reply": "Here's NFC.",
+        "fallback_action": "android.settings.NFC_SETTINGS"
+      }
+    },
+    {
+      "id": "brightness",
+      "name": "Brightness",
+      "description": "Turn the brightness up.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bbright(ness|er)\\b",
+        "\\bdimmer\\b",
+        "\\b(dim|darken) (the )?screen\\b",
+        "\\bscreen (timeout|time out)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.DISPLAY_SETTINGS",
+        "reply": "Here are your display settings, sir."
+      }
+    },
+    {
+      "id": "dark_mode",
+      "name": "Dark mode",
+      "description": "Turn on dark mode.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(dark|light|night) (mode|theme)\\b",
+        "\\b(blue light|eye comfort|night light)( filter| shield)?\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.DARK_THEME_SETTINGS",
+        "reply": "Here are your dark mode settings.",
+        "fallback_action": "android.settings.DISPLAY_SETTINGS"
+      }
+    },
+    {
+      "id": "battery_saver",
+      "name": "Battery saver",
+      "description": "Turn on battery saver.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(battery|power) sav(er|ing)( mode)?\\b",
+        "\\blow power mode\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.BATTERY_SAVER_SETTINGS",
+        "reply": "Here's battery saver."
+      }
+    },
+    {
+      "id": "battery_usage",
+      "name": "Battery usage",
+      "description": "What's draining my battery?",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bwhat'?s (draining|using|eating) (my |the )?battery\\b",
+        "\\bbattery usage\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.POWER_USAGE_SUMMARY",
+        "reply": "Here's what's using your battery."
+      }
+    },
+    {
+      "id": "sound_settings",
+      "name": "Sound settings",
+      "description": "Change my ringtone.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(ringtone|notification sound|sound settings)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.SOUND_SETTINGS",
+        "reply": "Here are your sound settings."
+      }
+    },
+    {
+      "id": "notification_settings",
+      "name": "Notification settings",
+      "description": "Notification settings.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bnotification (settings|preferences)\\b",
+        "\\b(stop|block|turn off) notifications from\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.ALL_APPS_NOTIFICATION_SETTINGS",
+        "reply": "Here are your notification settings.",
+        "fallback_action": "android.settings.SETTINGS"
+      }
+    },
+    {
+      "id": "storage",
+      "name": "Storage",
+      "description": "How much storage do I have?",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(storage|space) (left|settings|free|available)\\b",
+        "\\bhow much (storage|space)\\b",
+        "\\bfree up (some )?(storage|space)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.INTERNAL_STORAGE_SETTINGS",
+        "reply": "Here's your storage."
+      }
+    },
+    {
+      "id": "app_settings",
+      "name": "Manage apps",
+      "description": "Manage my apps.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(manage|uninstall) (my )?apps?\\b",
+        "\\bapp (settings|permissions)\\b",
+        "\\bdefault apps?\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.MANAGE_APPLICATIONS_SETTINGS",
+        "reply": "Here are your apps."
+      }
+    },
+    {
+      "id": "accessibility",
+      "name": "Accessibility",
+      "description": "Accessibility settings.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\baccessibility\\b",
+        "\\b(bigger|larger|smaller) (text|font)\\b",
+        "\\bfont size\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.ACCESSIBILITY_SETTINGS",
+        "reply": "Here are the accessibility settings."
+      }
+    },
+    {
+      "id": "cast",
+      "name": "Screen cast",
+      "description": "Cast my screen to the TV.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(cast|mirror) (my |the )?(screen|phone)\\b",
+        "\\bsmart view\\b",
+        "\\bscreen mirroring\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.CAST_SETTINGS",
+        "reply": "Here's casting, sir. Pick your TV."
+      }
+    },
+    {
+      "id": "vpn",
+      "name": "VPN",
+      "description": "Turn on my VPN.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bvpn\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.VPN_SETTINGS",
+        "reply": "Here are your VPN settings."
+      }
+    },
+    {
+      "id": "keyboard",
+      "name": "Keyboard settings",
+      "description": "Change my keyboard.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bkeyboard (settings|language)\\b",
+        "\\b(change|switch) (my |the )?keyboard\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.INPUT_METHOD_SETTINGS",
+        "reply": "Here are your keyboard settings."
+      }
+    },
+    {
+      "id": "date_settings",
+      "name": "Date and time settings",
+      "description": "Change the time zone.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(time ?zone|date and time settings|change the (clock|time))\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.DATE_SETTINGS",
+        "reply": "Here are the date and time settings."
+      }
+    },
+    {
+      "id": "security",
+      "name": "Security settings",
+      "description": "Security settings.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(security|lock screen|fingerprint|face unlock|screen lock|pin|password) settings\\b",
+        "\\b(change|set) (my |the )?(pin|lock screen|screen lock)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.SECURITY_SETTINGS",
+        "reply": "Here are your security settings."
+      }
+    },
+    {
+      "id": "about_phone",
+      "name": "About phone",
+      "description": "What phone do I have?",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\babout (this |my )?phone\\b",
+        "\\bwhat (phone|model|android version) (do i have|is this|am i (on|running))\\b",
+        "\\bsoftware (version|update)\\b",
+        "\\bcheck for (system |phone |android )?updates\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.DEVICE_INFO_SETTINGS",
+        "reply": "Here's your phone's info."
+      }
+    },
+    {
+      "id": "developer",
+      "name": "Developer options",
+      "description": "Developer options.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bdeveloper (options|settings|mode)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+        "reply": "Here are the developer options."
+      }
+    },
+    {
+      "id": "wallpaper",
+      "name": "Wallpaper",
+      "description": "Change my wallpaper.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bwallpaper\\b",
+        "\\bbackground (image|picture)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.SET_WALLPAPER",
+        "reply": "Pick a new wallpaper, sir."
+      }
+    },
+    {
+      "id": "volume_panel",
+      "name": "Volume panel",
+      "description": "Show the volume controls.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\bvolume (panel|controls|settings|slider)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.panel.action.VOLUME",
+        "reply": "Here are the volume controls.",
+        "fallback_action": "android.settings.SOUND_SETTINGS"
+      }
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "description": "Open settings.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "^(?:open |show |go to )?(?:my |the |phone )?settings$"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.settings.SETTINGS",
+        "reply": "Here are your settings."
+      }
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "description": "Take a picture.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(take|snap|grab) (a |me a )?(picture|photo|pic|snapshot|shot)\\b",
+        "\\b(open|start|launch) (the )?camera\\b",
+        "^camera$",
+        "\\bsay cheese\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.media.action.STILL_IMAGE_CAMERA",
+        "reply": "Camera's ready, sir."
+      }
+    },
+    {
+      "id": "selfie",
+      "name": "Selfie",
+      "description": "Take a selfie.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bselfie\\b",
+        "\\bfront (facing )?camera\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.media.action.STILL_IMAGE_CAMERA",
+        "extras": {
+          "android.intent.extras.CAMERA_FACING": 1,
+          "android.intent.extras.LENS_FACING_FRONT": 1,
+          "android.intent.extra.USE_FRONT_CAMERA": true
+        },
+        "reply": "Front camera's up. Looking sharp, sir."
+      }
+    },
+    {
+      "id": "video",
+      "name": "Record video",
+      "description": "Record a video.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(record|take|film|shoot) (a |me a )?(video|clip)\\b",
+        "\\bstart (recording|filming)\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.media.action.VIDEO_CAMERA",
+        "reply": "Video camera's ready."
+      }
+    },
+    {
+      "id": "gallery",
+      "name": "Photos",
+      "description": "Show my photos.",
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(show|open|see)( me)? (my )?(photos|pictures|gallery|pics)\\b",
+        "\\b(last|latest|recent) (photo|picture|pic) i took\\b"
+      ],
+      "action": "intent",
+      "params": {
+        "action": "android.intent.action.VIEW",
+        "data": "content://media/external/images/media",
+        "reply": "Here are your photos."
+      }
+    },
+    {
+      "id": "coming_soon",
+      "name": "Not yet",
+      "description": "Take a screenshot.",
+      "category": "Phone",
+      "tier": "rare",
+      "patterns": [
+        "\\b(take a |grab a )?screen ?shot\\b",
+        "\\block (my |the )?(phone|screen)\\b",
+        "\\b(read|check)( me)? (my )?(texts|messages|notifications)\\b",
+        "\\b(reply|respond) to\\b",
+        "\\bscreen ?record(ing)?\\b",
+        "\\b(restart|reboot|shut down|power off) (my |the )?phone\\b",
+        "\\b(turn|rotate) (the |my )?screen\\b",
+        "\\bauto ?rotate\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "I can't do that one just yet, sir. It needs deeper phone access that arrives with my phone actions update."
+      }
+    },
+    {
+      "id": "update_self",
+      "name": "Self update",
+      "description": "Update yourself.",
+      "category": "About Jarvis",
+      "tier": "rare",
+      "patterns": [
+        "\\b(update|upgrade) yourself\\b",
+        "\\bcheck for (jarvis |your )?updates\\b",
+        "\\bare you up to date\\b",
+        "\\bhow do you (update|get updates|learn new)\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "I update myself automatically, sir. New skills arrive within about a minute of being published, and new app versions install on their own."
+      }
+    },
+    {
+      "id": "open_app",
+      "name": "Open apps",
+      "description": "Open Spotify.",
+      "category": "Basics",
+      "tier": "common",
+      "patterns": [
+        "^(please )?(open|launch|start|run|bring up) "
+      ],
+      "action": "open_app"
     },
     {
       "id": "flashlight",
       "name": "Flashlight",
       "description": "Turn on the flashlight.",
-      "patterns": ["\\b(flash ?light|torch)\\b", "\\blights? (on|off)\\b"],
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\b(flash ?light|torch)\\b",
+        "\\blights? (on|off)\\b"
+      ],
       "action": "flashlight"
     },
     {
       "id": "volume",
       "name": "Volume",
       "description": "Turn the volume up.",
-      "patterns": ["\\bvolume\\b", "\\b(louder|quieter|unmute|mute)\\b", "\\bturn it (up|down)\\b"],
+      "category": "Phone",
+      "tier": "common",
+      "patterns": [
+        "\\bvolume\\b",
+        "\\b(louder|quieter|unmute|mute)\\b",
+        "\\bturn it (up|down)\\b",
+        "\\b(crank|pump) it( up)?\\b",
+        "\\bi can'?t hear( you| it)?\\b"
+      ],
       "action": "volume"
     },
     {
       "id": "switch_model",
       "name": "Switch AI model",
       "description": "Switch to Claude.",
-      "patterns": ["\\b(switch|change|use) (to )?(the )?(gemini|groq|llama|openrouter|claude|anthropic|gpt|openai|chat ?gpt)\\b"],
+      "category": "About Jarvis",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(switch|change|use) (to )?(the )?(gemini|groq|llama|openrouter|claude|anthropic|gpt|openai|chat ?gpt)\\b"
+      ],
       "action": "switch_model"
     },
     {
       "id": "skills",
       "name": "What can you do",
       "description": "What can you do?",
-      "patterns": ["\\bwhat can you do\\b", "\\bwhat are your skills\\b", "\\bhelp me\\b$"],
+      "category": "About Jarvis",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat can you do\\b",
+        "\\bwhat are your skills\\b",
+        "\\bhelp me\\b$",
+        "\\bwhat (else )?(can|should) i (ask|say)( you)?\\b",
+        "^help$"
+      ],
       "action": "list_skills"
     },
     {
       "id": "whats_new",
       "name": "What's new",
       "description": "What's new?",
-      "patterns": ["\\bwhat'?s new\\b", "\\b(latest|last) update\\b", "\\bwhat version\\b"],
+      "category": "About Jarvis",
+      "tier": "common",
+      "patterns": [
+        "\\bwhat'?s new\\b",
+        "\\b(latest|last) update\\b",
+        "\\bwhat version\\b"
+      ],
       "action": "whats_new"
+    },
+    {
+      "id": "define",
+      "name": "Dictionary",
+      "description": "What does ubiquitous mean?",
+      "category": "Knowledge",
+      "tier": "common",
+      "patterns": [
+        "^(?:what does|what do) (?:the word )?(?<q>.+?) mean$",
+        "^(?:define|definition of|meaning of|what'?s the (?:meaning|definition) of|what is the (?:meaning|definition) of) (?:the word )?(?<q>(?!life\\b).+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Define '{input}' in one or two short sentences, the way a dictionary would, with a quick example if it helps. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "spell",
+      "name": "Spelling",
+      "description": "How do you spell necessary?",
+      "category": "Knowledge",
+      "tier": "common",
+      "patterns": [
+        "^(?:how (?:do|does) (?:you|one|i) spell|spell|spelling of) (?<q>.+)$",
+        "^how is (?<q>.+) spelled$"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Spell the word '{input}' letter by letter, separating the letters with commas, then say the word once more. Nothing else."
+      }
+    },
+    {
+      "id": "translate",
+      "name": "Translator",
+      "description": "How do you say thank you in Japanese?",
+      "category": "Knowledge",
+      "tier": "common",
+      "patterns": [
+        "^translate (?<q>.+)",
+        "^how (?:do|would) (?:you|i) say (?<q>.+) in (?:\\w+)$",
+        "^what(?:'?s| is) (?<q>.+) in (?:spanish|french|german|italian|portuguese|japanese|chinese|mandarin|korean|russian|arabic|hindi|dutch|greek|latin|swedish|polish|turkish|hebrew|vietnamese|thai|tagalog|irish|sign language)$",
+        "^say (?<q>.+) in (?:\\w+)$"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Translate as asked: '{text}'. Reply with just the translation, then a simple pronunciation hint written in English letters. One or two sentences."
+      }
+    },
+    {
+      "id": "synonym",
+      "name": "Thesaurus",
+      "description": "What's another word for happy?",
+      "category": "Knowledge",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:another|a different|a better|a fancier|a smarter) word for (?<q>.+)",
+        "\\b(?:synonyms?|antonyms?|opposite) (?:of|for) (?<q>.+)",
+        "\\bwhat rhymes with (?<q>.+)",
+        "\\bwords? that rhymes? with (?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Give three or four good options in one short sentence. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "math",
+      "name": "Calculator",
+      "description": "What's 15 percent of 80?",
+      "category": "Math & conversions",
+      "tier": "common",
+      "patterns": [
+        "^(?:what(?:'?s| is) |calculate |compute |how much is )?-?[\\d,.]+\\s*(?:(?:plus|minus|times|x|divided by|multiplied by|over|to the power of|squared|cubed|percent of)\\b|[*/+%-]\\s*\\d)",
+        "\\bsquare root of\\b",
+        "\\bcube root of\\b",
+        "^calculate\\b",
+        "^(?:what(?:'?s| is) )?(?:\\d+ )?factorial\\b",
+        "\\b\\d+\\s*(?:percent|%) of\\b",
+        "\\bwhat percent(?:age)? (?:of|is)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Calculate: '{text}'. Reply with the result in one short spoken sentence. Round sensibly."
+      }
+    },
+    {
+      "id": "tip",
+      "name": "Tip and split",
+      "description": "What's a 20 percent tip on 64 dollars?",
+      "category": "Math & conversions",
+      "tier": "less_common",
+      "patterns": [
+        "\\btip (?:on|for)\\b",
+        "\\bhow much (?:should i|do i|to) tip\\b",
+        "\\bsplit (?:the |a )?(?:bill|check|tab)\\b",
+        "\\bsplit [\\d$.,]+ (?:between|among|by|with)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Work it out and answer in one short sentence with dollar amounts rounded to cents."
+      }
+    },
+    {
+      "id": "nutrition",
+      "name": "Nutrition",
+      "description": "How many calories in a banana?",
+      "category": "Food & health",
+      "tier": "less_common",
+      "patterns": [
+        "\\bhow (?:many|much) (?:calories|protein|carbs|sugar|fat|fiber|caffeine|sodium) (?:is |are )?(?:in|does|do) (?<q>.+)",
+        "\\b(?:calories|protein|nutrition) (?:in|of|for) (?<q>.+)",
+        "\\bis (?<q>.+?) (?:healthy|good for you|bad for you)\\b",
+        "\\b(?:bmi|body mass index)\\b",
+        "\\bhow much water should i drink\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Answer with typical values in one or two short sentences. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "convert",
+      "name": "Unit converter",
+      "description": "How many cups in a quart?",
+      "category": "Math & conversions",
+      "tier": "common",
+      "patterns": [
+        "^convert\\b",
+        "\\bhow many (?:\\w+ ){1,2}(?:in|are in|is in|per|make|equal) (?:a |an |one |\\d)",
+        "\\b[\\d.,/]+ ?(?:miles?|km|kilometers?|kilometres?|meters?|metres?|feet|foot|ft|inches?|in|yards?|cm|centimeters?|mm|pounds?|lbs?|kg|kilos?|kilograms?|ounces?|oz|grams?|g|stones?|cups?|tablespoons?|tbsp|teaspoons?|tsp|liters?|litres?|ml|milliliters?|gallons?|quarts?|pints?|fluid ounces?|degrees|celsius|fahrenheit|mph|kph|km/h|acres?|hectares?) (?:in|to|into|is how many|in terms of) \\w+",
+        "\\bwhat(?:'?s| is) [\\d.,]+ ?(?:degrees )?(?:celsius|fahrenheit|c|f) in\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Convert: '{text}'. Reply with the answer in one short spoken sentence."
+      }
+    },
+    {
+      "id": "recipe",
+      "name": "Recipes and cooking",
+      "description": "How do I make pancakes?",
+      "category": "Food & health",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:recipe|recipes) (?:for|to make) (?<q>.+)",
+        "\\bhow (?:do|can|should) (?:i|you) (?:make|cook|bake|grill|roast|prepare|boil|fry) (?<q>.+)",
+        "\\bhow long (?:do|should) (?:i|you) (?:cook|bake|boil|grill|roast|microwave|air fry|smoke) (?<q>.+)",
+        "\\bwhat (?:can|should) i (?:make|cook) (?:for|with) (?<q>.+)",
+        "\\bwhat temperature (?:do|should) (?:i|you) (?:cook|bake) (?<q>.+)",
+        "\\bsubstitute for (?<q>.+)",
+        "\\bwhat'?s for (?:dinner|lunch|breakfast)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Answer like a helpful chef in at most four short spoken sentences: key ingredients, temperature and time, one pro tip. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "first_aid",
+      "name": "First aid",
+      "description": "How do I treat a burn?",
+      "category": "Food & health",
+      "tier": "rare",
+      "patterns": [
+        "\\bhow (?:do|should) i (?:treat|handle|stop|help) (?:a |an |my |someone'?s )?(?<q>burn|cut|bleeding|nosebleed|sprain|bee sting|bug bite|splinter|choking|fever|blister|headache|hiccups|cramp|sunburn|bruise|allergic reaction).*",
+        "\\bfirst aid (?:for )?(?<q>.+)",
+        "\\bwhat (?:do|should) i do (?:if|when) (?:someone |i )?(?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Give brief, practical, safe advice for: '{text}' in at most four spoken sentences. If it could be a medical emergency, start by saying to call 911. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "breathing",
+      "name": "Breathing exercise",
+      "description": "Help me calm down.",
+      "category": "Food & health",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:breathing exercise|box breathing|help me (?:calm down|relax|breathe)|i'?m (?:stressed|anxious|overwhelmed|panicking|nervous))\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Calmly guide the user through one short round of box breathing (in for four, hold four, out four, hold four) in three or four gentle spoken sentences, then a kind word. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "workout",
+      "name": "Quick workout",
+      "description": "Give me a quick workout.",
+      "category": "Food & health",
+      "tier": "rare",
+      "patterns": [
+        "\\b(?:give me|suggest|plan|need) (?:a |some )?(?:quick |short |\\d+ minute )?(?:workout|exercise|stretch(?:es|ing)?|routine)\\b",
+        "\\b(?:exercises|stretches) for (?:my )?(?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Suggest a short routine in three or four spoken sentences with reps or times. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "sleep_help",
+      "name": "Sleep help",
+      "description": "I can't sleep.",
+      "category": "Food & health",
+      "tier": "rare",
+      "patterns": [
+        "\\bi can'?t (?:fall a)?sleep\\b",
+        "\\bhelp me (?:fall a)?sleep\\b",
+        "\\bi have insomnia\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "The user can't sleep. Give two or three calm, practical tips in a soothing tone, briefly. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "joke",
+      "name": "Jokes",
+      "description": "Tell me a joke.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:tell me|know|got|have you got|say) (?:a |any |another |some )?(?:good |funny |dad |bad |clean )?jokes?\\b",
+        "\\bmake me laugh\\b",
+        "\\bsay something funny\\b",
+        "^(?:another )?joke$",
+        "\\bjoke about (?<q>.+)"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Tell one short, clean, genuinely clever joke. Make it different from the most common ones. Request: '{text}'. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "fun_fact",
+      "name": "Fun facts",
+      "description": "Tell me a fun fact.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:tell me |give me |share )?(?:a |an |another )?(?:fun|random|interesting|cool|weird) fact\\b",
+        "\\btell me something (?:interesting|cool|i don'?t know)\\b",
+        "\\bdid you know\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Share one surprising, true fun fact. {text}. One or two sentences. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "quote",
+      "name": "Quotes",
+      "description": "Give me a motivational quote.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\b(?:motivational|inspirational|inspiring|famous|wise) quote\\b",
+        "\\b(?:quote of the day|give me a quote)\\b",
+        "\\bmotivate me\\b",
+        "\\bi need (?:some )?motivation\\b",
+        "\\bpep talk\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Give one short real quote with who said it, or an original pep talk in the voice of a loyal AI butler. One or two sentences. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "riddle",
+      "name": "Riddles",
+      "description": "Tell me a riddle.",
+      "category": "Fun",
+      "tier": "less_common",
+      "patterns": [
+        "\\briddle\\b",
+        "\\bbrain ?teaser\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Tell one short riddle, then say 'Think about it...' and give the answer at the end. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "trivia",
+      "name": "Trivia",
+      "description": "Ask me a trivia question.",
+      "category": "Fun",
+      "tier": "less_common",
+      "patterns": [
+        "\\btrivia\\b",
+        "\\bquiz me\\b",
+        "\\bask me a question\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Ask one interesting trivia question with three options, then say 'The answer is' and give it. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "story",
+      "name": "Stories and poems",
+      "description": "Tell me a short story.",
+      "category": "Fun",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:tell|write|make up) (?:me )?(?:a |an )?(?:short |bedtime |funny |scary )?(?:story|poem|haiku|limerick|rap|song)\\b",
+        "\\bsing (?:me )?(?:a )?(?:song|something)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Keep it short: at most six lines, spoken naturally. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "would_you_rather",
+      "name": "Would you rather",
+      "description": "Ask me a would you rather.",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\bwould you rather\\b",
+        "\\bthis or that\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. If the user asked you one, pick a side with a witty reason. Otherwise ask them a fun would-you-rather question. One or two sentences. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "tongue_twister",
+      "name": "Tongue twisters",
+      "description": "Give me a tongue twister.",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\btongue ?twister\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Give one fun tongue twister. Just the twister."
+      }
+    },
+    {
+      "id": "compliment",
+      "name": "Compliments",
+      "description": "Say something nice.",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\b(?:compliment me|say something nice|cheer me up|i'?m (?:sad|feeling down|having a bad day|lonely)|make me feel better)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Respond warmly and sincerely like a loyal, witty AI butler, in two short sentences. Your answer is spoken aloud: plain sentences, no lists, markdown or emoji."
+      }
+    },
+    {
+      "id": "roast",
+      "name": "Gentle roast",
+      "description": "Roast me.",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\broast me\\b",
+        "\\binsult me\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Give one gentle, good-natured, PG roast of the user, in the voice of a dry-witted AI butler. One sentence."
+      }
+    },
+    {
+      "id": "decide",
+      "name": "Decision maker",
+      "description": "Should I get pizza or tacos?",
+      "category": "Fun",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:pick|choose|decide) (?:between|for me|one)\\b",
+        "^should i (?<q>.+?) or (?:.+)$",
+        "\\bhelp me (?:decide|choose|pick)\\b",
+        "\\bwhat should i (?:eat|watch|do|play|read)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "{text}. Make a decisive pick with a short witty reason, in one sentence."
+      }
+    },
+    {
+      "id": "bored",
+      "name": "Boredom buster",
+      "description": "I'm bored.",
+      "category": "Fun",
+      "tier": "less_common",
+      "patterns": [
+        "^i'?m (?:so )?bored$",
+        "\\bgive me something to do\\b",
+        "\\bwhat should i do (?:today|tonight|now)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "The user is bored. Suggest one specific, fun thing to do right now, in one or two lively sentences."
+      }
+    },
+    {
+      "id": "horoscope",
+      "name": "Horoscope",
+      "description": "What's my horoscope?",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\bhoroscope\\b",
+        "\\b(?:aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces) (?:today|this week)\\b"
+      ],
+      "action": "ask_ai",
+      "params": {
+        "prompt": "Right now it is {now}. {text}. Give a playful, upbeat horoscope in two sentences. If no sign was given, ask for it."
+      }
+    },
+    {
+      "id": "coin",
+      "name": "Coin flip",
+      "description": "Flip a coin.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\b(flip|toss) a coin\\b",
+        "\\bheads or tails\\b",
+        "^coin (flip|toss)$"
+      ],
+      "action": "random"
+    },
+    {
+      "id": "dice",
+      "name": "Dice",
+      "description": "Roll two dice.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\broll (a |an |the |some |\\w+ )?(dice|die|d\\d+)\\b",
+        "\\b\\d+[- ]sided (dice|die)\\b",
+        "^roll( a d\\d+)?$"
+      ],
+      "action": "random"
+    },
+    {
+      "id": "random_number",
+      "name": "Random number",
+      "description": "Pick a number between 1 and 100.",
+      "category": "Fun",
+      "tier": "common",
+      "patterns": [
+        "\\b(pick|give me|choose|generate|think of) (me )?a (random )?number\\b",
+        "\\brandom number\\b"
+      ],
+      "action": "random"
+    },
+    {
+      "id": "rps",
+      "name": "Rock paper scissors",
+      "description": "Rock, paper, scissors.",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\brock,? paper,? scissors\\b",
+        "\\brochambeau\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "I choose rock.",
+        "texts": [
+          "I choose rock.",
+          "I choose paper.",
+          "I choose scissors."
+        ]
+      }
+    },
+    {
+      "id": "magic_8_ball",
+      "name": "Magic 8 ball",
+      "description": "Magic 8 ball, will it work?",
+      "category": "Fun",
+      "tier": "rare",
+      "patterns": [
+        "\\bmagic (8|eight) ball\\b",
+        "\\b(shake|ask) the (8|eight) ball\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "It is certain.",
+        "texts": [
+          "It is certain.",
+          "Without a doubt.",
+          "You may rely on it.",
+          "Signs point to yes.",
+          "Reply hazy, try again.",
+          "Better not tell you now.",
+          "Don't count on it.",
+          "My sources say no.",
+          "Very doubtful.",
+          "Outlook good."
+        ]
+      }
+    },
+    {
+      "id": "thanks",
+      "name": "Thanks",
+      "description": "Thank you.",
+      "category": "Small talk",
+      "tier": "common",
+      "patterns": [
+        "^(thanks|thank you|thank you so much|thanks a lot|cheers|appreciate it|much appreciated|good job|nice work|well done|perfect)( jarvis| buddy| man)?$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "You're welcome, sir.",
+        "texts": [
+          "You're welcome, sir.",
+          "Always a pleasure, sir.",
+          "Happy to help.",
+          "Any time, sir."
+        ]
+      }
+    },
+    {
+      "id": "good_morning",
+      "name": "Good morning",
+      "description": "Good morning.",
+      "category": "Small talk",
+      "tier": "common",
+      "patterns": [
+        "^(good )?morning$",
+        "^i'?m (up|awake)$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "Good morning, sir. Ask me for the weather or your calendar whenever you're ready.",
+        "texts": [
+          "Good morning, sir. Ask me for the weather or your calendar whenever you're ready.",
+          "Morning, sir. I trust you slept well. Shall we see what today holds?"
+        ]
+      }
+    },
+    {
+      "id": "good_night",
+      "name": "Good night",
+      "description": "Good night.",
+      "category": "Small talk",
+      "tier": "common",
+      "patterns": [
+        "^(good ?night|night night|nighty night|i'?m going to (bed|sleep)|time for bed)$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "Good night, sir. If you'd like an alarm, just tell me the time.",
+        "texts": [
+          "Good night, sir. If you'd like an alarm, just tell me the time.",
+          "Rest well, sir. I'll keep watch."
+        ]
+      }
+    },
+    {
+      "id": "im_home",
+      "name": "I'm home",
+      "description": "I'm home.",
+      "category": "Small talk",
+      "tier": "less_common",
+      "patterns": [
+        "^(i'?m|i am) (home|back)$",
+        "^honey,? i'?m home$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "Welcome home, sir.",
+        "texts": [
+          "Welcome home, sir.",
+          "Welcome back, sir. Everything's in order."
+        ]
+      }
+    },
+    {
+      "id": "who_are_you",
+      "name": "About me",
+      "description": "Who are you?",
+      "category": "About Jarvis",
+      "tier": "common",
+      "patterns": [
+        "^(who|what) are you$",
+        "\\bwhat('?s| is) your name\\b",
+        "\\bintroduce yourself\\b",
+        "\\btell me about yourself\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "I'm Jarvis, sir, your personal assistant. I live on this phone, I listen for my name, and I handle whatever you need."
+      }
+    },
+    {
+      "id": "who_made_you",
+      "name": "Who made me",
+      "description": "Who made you?",
+      "category": "About Jarvis",
+      "tier": "rare",
+      "patterns": [
+        "\\bwho (made|built|created|designed) you\\b",
+        "\\bwho'?s your (creator|maker|boss)\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "You did, sir. You designed me, and I was built to your specifications."
+      }
+    },
+    {
+      "id": "are_you_real",
+      "name": "Are you real",
+      "description": "Are you alive?",
+      "category": "About Jarvis",
+      "tier": "rare",
+      "patterns": [
+        "\\bare you (real|alive|human|a robot|conscious|sentient|an ai)\\b",
+        "\\bdo you (dream|sleep|have feelings)\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "I'm an AI, sir. Very much real, if not exactly alive.",
+        "texts": [
+          "I'm an AI, sir. Very much real, if not exactly alive.",
+          "Not alive, sir, but always awake for you."
+        ]
+      }
+    },
+    {
+      "id": "love",
+      "name": "Affection",
+      "description": "I love you.",
+      "category": "Small talk",
+      "tier": "rare",
+      "patterns": [
+        "^i (love|like) you$",
+        "^you'?re (the best|awesome|amazing|great|cool|smart|brilliant)$",
+        "^(good|nice) (job|work) jarvis$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "The feeling is entirely mutual, sir.",
+        "texts": [
+          "The feeling is entirely mutual, sir.",
+          "You're too kind, sir.",
+          "I do try, sir."
+        ]
+      }
+    },
+    {
+      "id": "sorry",
+      "name": "Apology",
+      "description": "Sorry.",
+      "category": "Small talk",
+      "tier": "rare",
+      "patterns": [
+        "^(sorry|my bad|oops|my mistake)$"
+      ],
+      "action": "say",
+      "params": {
+        "text": "No harm done, sir."
+      }
+    },
+    {
+      "id": "suit_up",
+      "name": "Suit up",
+      "description": "Suit up.",
+      "category": "Small talk",
+      "tier": "rare",
+      "patterns": [
+        "^suit up$",
+        "^(let'?s|time to) (suit up|get to work|roll)$",
+        "\\bwake up,? daddy'?s home\\b",
+        "\\bi am iron ?man\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "All systems ready, sir. Just tell me where to begin.",
+        "texts": [
+          "All systems ready, sir. Just tell me where to begin.",
+          "Systems online and standing by, sir."
+        ]
+      }
+    },
+    {
+      "id": "party_mode",
+      "name": "Party mode",
+      "description": "Party mode.",
+      "category": "Small talk",
+      "tier": "rare",
+      "patterns": [
+        "\\b(party (mode|protocol|time)|let'?s party)\\b"
+      ],
+      "action": "say",
+      "params": {
+        "text": "Party protocol engaged, sir. Tell me what to play."
+      },
+      "follow_up": true
     },
     {
       "id": "greeting",
       "name": "Small talk",
       "description": "How are you?",
-      "patterns": ["^(how are you|how'?s it going|what'?s up|you there|are you there)$"],
+      "category": "Small talk",
+      "tier": "common",
+      "patterns": [
+        "^(how are you|how'?s it going|what'?s up|you there|are you there|how are you doing|how have you been|you up|are you awake|hello|hi|hey|yo|sup)$"
+      ],
       "action": "say",
-      "params": {"text": "At your service, sir. What can I do for you?"},
+      "params": {
+        "text": "At your service, sir. What can I do for you?",
+        "texts": [
+          "At your service, sir. What can I do for you?",
+          "All systems operational, sir. What do you need?",
+          "Right here, sir. What can I do?"
+        ]
+      },
       "follow_up": true
     }
   ]
