@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "whats_new": "Jarvis prototype: wake word, voice replies, alarms, timers, apps, weather, flashlight, volume, and questions answered by AI.",
+  "config": {
+    "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
+    "models": {
+      "gemini": "gemini-flash-latest",
+      "groq": "llama-3.3-70b-versatile",
+      "openrouter": "meta-llama/llama-3.3-70b-instruct:free",
+      "anthropic": "claude-sonnet-5-5",
+      "openai": "gpt-5-mini"
+    },
+    "fallback_order": ["gemini", "groq", "openrouter", "anthropic", "openai"],
+    "temperature_unit": "fahrenheit"
+  },
+  "skills": [
+    {
+      "id": "stop",
+      "name": "Stop",
+      "description": "Say stop, cancel or never mind.",
+      "patterns": ["^(stop|cancel|never ?mind|nothing|forget it|shut up|be quiet)$"],
+      "action": "stop"
+    },
+    {
+      "id": "time",
+      "name": "Time",
+      "description": "What time is it?",
+      "patterns": ["\\bwhat('?s| is) the time\\b", "\\bwhat time is it\\b", "^time$", "\\bcurrent time\\b"],
+      "action": "time"
+    },
+    {
+      "id": "date",
+      "name": "Date",
+      "description": "What's the date today?",
+      "patterns": ["\\bwhat('?s| is) (the )?(date|day)\\b", "\\bwhat day is it\\b", "\\btoday'?s date\\b"],
+      "action": "date"
+    },
+    {
+      "id": "alarm",
+      "name": "Alarms",
+      "description": "Set an alarm for 7 AM.",
+      "patterns": ["\\balarm\\b", "\\bwake me( up)?\\b"],
+      "action": "alarm"
+    },
+    {
+      "id": "timer",
+      "name": "Timers",
+      "description": "Set a timer for 10 minutes.",
+      "patterns": ["\\btimer\\b", "\\bcount ?down\\b", "\\bremind me in\\b"],
+      "action": "timer"
+    },
+    {
+      "id": "open_app",
+      "name": "Open apps",
+      "description": "Open Spotify.",
+      "patterns": ["^(please )?(open|launch|start|run|bring up) "],
+      "action": "open_app"
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "What's the weather tomorrow?",
+      "patterns": ["\\bweather\\b", "\\bforecast\\b", "\\b(is it|will it) (going to )?(rain|snow)\\b", "\\bhow (hot|cold|warm) is it\\b", "\\btemperature (outside|today|tomorrow)\\b"],
+      "action": "weather"
+    },
+    {
+      "id": "flashlight",
+      "name": "Flashlight",
+      "description": "Turn on the flashlight.",
+      "patterns": ["\\b(flash ?light|torch)\\b", "\\blights? (on|off)\\b"],
+      "action": "flashlight"
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "description": "Turn the volume up.",
+      "patterns": ["\\bvolume\\b", "\\b(louder|quieter|unmute|mute)\\b", "\\bturn it (up|down)\\b"],
+      "action": "volume"
+    },
+    {
+      "id": "switch_model",
+      "name": "Switch AI model",
+      "description": "Switch to Claude.",
+      "patterns": ["\\b(switch|change|use) (to )?(the )?(gemini|groq|llama|openrouter|claude|anthropic|gpt|openai|chat ?gpt)\\b"],
+      "action": "switch_model"
+    },
+    {
+      "id": "skills",
+      "name": "What can you do",
+      "description": "What can you do?",
+      "patterns": ["\\bwhat can you do\\b", "\\bwhat are your skills\\b", "\\bhelp me\\b$"],
+      "action": "list_skills"
+    },
+    {
+      "id": "whats_new",
+      "name": "What's new",
+      "description": "What's new?",
+      "patterns": ["\\bwhat'?s new\\b", "\\b(latest|last) update\\b", "\\bwhat version\\b"],
+      "action": "whats_new"
+    },
+    {
+      "id": "greeting",
+      "name": "Small talk",
+      "description": "How are you?",
+      "patterns": ["^(how are you|how'?s it going|what'?s up|you there|are you there)$"],
+      "action": "say",
+      "params": {"text": "At your service, sir. What can I do for you?"},
+      "follow_up": true
+    }
+  ]
+}

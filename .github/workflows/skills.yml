@@ -1,0 +1,30 @@
+name: Publish skills
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "remote/**"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate skills file
+        run: |
+          python3 - <<'PY'
+          import json, re
+          d = json.load(open("remote/jarvis.json"))
+          assert isinstance(d["version"], int)
+          ids = set()
+          for s in d["skills"]:
+              assert s["id"] not in ids, "duplicate id " + s["id"]
+              ids.add(s["id"])
+              for p in s["patterns"]:
+                  re.compile(p)
+          print("ok:", len(ids), "skills, version", d["version"])
+          PY
+      - name: Ping phones
+        run: curl -s -d "skills" https://ntfy.sh/jarvis-b3115fd7a8eb894c26ec58e5 > /dev/null

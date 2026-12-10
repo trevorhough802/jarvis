@@ -1,0 +1,265 @@
+package app.jarvis.assistant.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import app.jarvis.assistant.BuildConfig
+import app.jarvis.assistant.ListenerService
+import app.jarvis.assistant.Prefs
+import app.jarvis.assistant.brain.SkillRegistry
+import app.jarvis.assistant.update.Updater
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    private var resumeTick by mutableIntStateOf(0)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (intent?.getBooleanExtra("autostart", false) == true) ListenerService.tryStart(this)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF38BDF8))) {
+                Surface(Modifier.fillMaxSize()) { Screen(resumeTick) }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick++
+        if (Prefs.getBool(this, "enabled") && !ListenerService.isRunning) ListenerService.tryStart(this)
+    }
+
+    @Composable
+    private fun Screen(tick: Int) {
+        val ctx = this
+        val scope = rememberCoroutineScope()
+        var running by remember { mutableStateOf(ListenerService.isRunning) }
+        var heard by remember { mutableStateOf("") }
+        var reply by remember { mutableStateOf("") }
+        var score by remember { mutableStateOf(0f) }
+        var updateStatus by remember { mutableStateOf(Updater.lastStatus) }
+
+        LaunchedEffect(Unit) {
+            while (true) {
+                running = ListenerService.isRunning
+                heard = ListenerService.lastHeard
+                reply = ListenerService.lastReply
+                score = ListenerService.lastScore
+                updateStatus = Updater.lastStatus
+                delay(500)
+            }
+        }
+
+        val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            resumeTick++
+        }
+
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("JARVIS", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text("Version ${BuildConfig.VERSION_NAME} · skills v${SkillRegistry.version}", color = Color.Gray)
+
+            // ---- Status
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (running) "Listening for \"Jarvis\"" else "Jarvis is off", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            if (running) {
+                                Prefs.putBool(ctx, "enabled", false); ListenerService.stop(ctx)
+                            } else {
+                                Prefs.putBool(ctx, "enabled", true)
+                                if (!ListenerService.tryStart(ctx)) permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                            }
+                        }) { Text(if (running) "Turn off" else "Turn on") }
+                        if (running) OutlinedButton(onClick = {
+                            startService(Intent(ctx, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
+                        }) { Text("Talk now") }
+                    }
+                    if (running) Text("Wake word meter: ${"%.2f".format(score)}", color = Color.Gray, fontSize = 13.sp)
+                    if (heard.isNotBlank()) Text("You: $heard")
+                    if (reply.isNotBlank()) Text("Jarvis: $reply", color = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            // ---- Setup
+            key(tick) { Setup(onPerms = { permLauncher.launch(it) }) }
+
+            // ---- AI
+            AiSettings()
+
+            // ---- Sensitivity
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    var s by remember { mutableStateOf(Prefs.sensitivity(ctx)) }
+                    Text("Wake word sensitivity", fontWeight = FontWeight.SemiBold)
+                    Text("Higher wakes more easily but may trigger by mistake.", color = Color.Gray, fontSize = 13.sp)
+                    Slider(value = s, onValueChange = { s = it; Prefs.putFloat(ctx, "sensitivity", it) }, valueRange = 0.2f..0.9f)
+                }
+            }
+
+            // ---- Updates
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Updates", fontWeight = FontWeight.SemiBold)
+                    Text("Jarvis updates itself automatically.", color = Color.Gray, fontSize = 13.sp)
+                    var token by remember { mutableStateOf(Prefs.updateToken(ctx)) }
+                    OutlinedTextField(
+                        value = token, onValueChange = { token = it },
+                        label = { Text("Update key (GitHub, read-only)") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { Prefs.setUpdateToken(ctx, token); scope.launch { Updater.checkNow(ctx) } }) { Text("Save") }
+                        OutlinedButton(onClick = { scope.launch { updateStatus = "Checking..."; Updater.checkNow(ctx) } }) { Text("Check now") }
+                    }
+                    Text(updateStatus, fontSize = 13.sp)
+                }
+            }
+
+            // ---- Skills
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Skills", fontWeight = FontWeight.SemiBold)
+                    SkillRegistry.skills.forEach { Text("• ${it.name}: \"${it.description}\"", fontSize = 14.sp) }
+                    Text("Anything else goes to the AI.", color = Color.Gray, fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(40.dp))
+        }
+    }
+
+    @Composable
+    private fun key(tick: Int, content: @Composable () -> Unit) = androidx.compose.runtime.key(tick) { content() }
+
+    @Composable
+    private fun Setup(onPerms: (Array<String>) -> Unit) {
+        val ctx = this
+        fun granted(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+        val pm = getSystemService(PowerManager::class.java)
+        val items = listOf(
+            Triple("Microphone", granted(Manifest.permission.RECORD_AUDIO)) { onPerms(arrayOf(Manifest.permission.RECORD_AUDIO)) },
+            Triple("Notifications", granted(Manifest.permission.POST_NOTIFICATIONS)) { onPerms(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) },
+            Triple("Location (for weather)", granted(Manifest.permission.ACCESS_COARSE_LOCATION)) { onPerms(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)) },
+            Triple("Never put Jarvis to sleep", pm.isIgnoringBatteryOptimizations(packageName)) {
+                startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            },
+            Triple("Open apps from the background", Settings.canDrawOverlays(ctx)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            },
+            Triple("Install its own updates", packageManager.canRequestPackageInstalls()) {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            },
+        )
+        if (items.all { it.second }) return
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Finish setup", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                items.forEach { (label, ok, fix) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (ok) "✓" else "○", color = if (ok) Color(0xFF4ADE80) else Color.Gray, modifier = Modifier.width(24.dp))
+                        Text(label, modifier = Modifier.weight(1f))
+                        if (!ok) TextButton(onClick = fix) { Text("Allow") }
+                    }
+                }
+                Text("Samsung: also go to Settings > Battery > Background usage limits > Never sleeping apps, and add Jarvis.",
+                    color = Color.Gray, fontSize = 13.sp)
+            }
+        }
+    }
+
+    @Composable
+    private fun AiSettings() {
+        val ctx = this
+        var selected by remember { mutableStateOf(Prefs.selectedProvider(ctx)) }
+        var editing by remember { mutableStateOf(selected) }
+        var keyText by remember { mutableStateOf(Prefs.apiKey(ctx, editing)) }
+        var saved by remember { mutableStateOf(false) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("AI brain", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text("Pick the model Jarvis uses. If it fails, Jarvis tries the others that have a key.", color = Color.Gray, fontSize = 13.sp)
+                Prefs.PROVIDERS.forEach { p ->
+                    val hasKey = Prefs.apiKey(ctx, p).isNotBlank()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = selected == p, onClick = {
+                            selected = p; Prefs.setSelectedProvider(ctx, p)
+                            editing = p; keyText = Prefs.apiKey(ctx, p); saved = false
+                        })
+                        Text(Prefs.PROVIDER_LABELS[p] ?: p, modifier = Modifier.weight(1f))
+                        Text(if (hasKey) "key saved" else "no key", color = if (hasKey) Color(0xFF4ADE80) else Color.Gray, fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = keyText, onValueChange = { keyText = it; saved = false },
+                    label = { Text("API key for ${Prefs.PROVIDER_LABELS[editing]}") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { Prefs.setApiKey(ctx, editing, keyText); saved = true }) { Text("Save key") }
+                    val link = mapOf(
+                        "gemini" to "https://aistudio.google.com/apikey",
+                        "groq" to "https://console.groq.com/keys",
+                        "openrouter" to "https://openrouter.ai/keys",
+                        "anthropic" to "https://console.anthropic.com/settings/keys",
+                        "openai" to "https://platform.openai.com/api-keys",
+                    )[editing]
+                    if (link != null) TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) { Text("Get a key") }
+                    if (saved) Text("Saved", color = Color(0xFF4ADE80))
+                }
+            }
+        }
+    }
+}
