@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   train:
     runs-on: ubuntu-latest
@@ -56,13 +60,13 @@ jobs:
         run: python training/make_config.py ${{ inputs.mode }}
 
       - name: Generate synthetic "Jarvis" clips
-        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --generate_clips 2>&1 | tail -40
+        run: python training/run_train.py --training_config jarvis.yml --generate_clips 2>&1 | tail -40
 
       - name: Augment clips
-        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --augment_clips 2>&1 | tail -40
+        run: python training/run_train.py --training_config jarvis.yml --augment_clips 2>&1 | tail -40
 
       - name: Train model
-        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --train_model 2>&1 | tee train.log | tail -80
+        run: python training/run_train.py --training_config jarvis.yml --train_model 2>&1 | tee train.log | tail -80
 
       - name: Save model to a branch
         run: |

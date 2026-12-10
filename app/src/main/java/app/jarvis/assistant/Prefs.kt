@@ -20,7 +20,7 @@ object Prefs {
     val PROVIDER_LABELS = mapOf(
         "gemini" to "Google Gemini (free)",
         "groq" to "Groq Llama (free)",
-        "openrouter" to "OpenRouter (free models)",
+        "openrouter" to "OpenRouter (Claude, GPT, free models)",
         "anthropic" to "Claude (paid)",
         "openai" to "OpenAI GPT (paid)",
     )

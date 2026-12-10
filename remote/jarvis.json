@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "whats_new": "Over a hundred new skills: music and YouTube, navigation and nearby places, reminders, notes, calendar events, settings like Wi-Fi and Do Not Disturb, battery, camera, translations, conversions, recipes, jokes and more. Ask me what can you do.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -10,6 +10,28 @@
       "anthropic": "claude-sonnet-5-5",
       "openai": "gpt-5-mini"
     },
+    "openrouter_choices": [
+      {
+        "label": "Free model (Llama)",
+        "id": "meta-llama/llama-3.3-70b-instruct:free"
+      },
+      {
+        "label": "Claude Sonnet (paid)",
+        "match": "^anthropic/claude-sonnet"
+      },
+      {
+        "label": "Claude Haiku (paid, fastest)",
+        "match": "^anthropic/claude-haiku"
+      },
+      {
+        "label": "GPT (paid)",
+        "match": "^openai/gpt-5(\\.\\d+)?$"
+      },
+      {
+        "label": "Gemini Flash (paid)",
+        "match": "^google/gemini-[\\d.]+-flash$"
+      }
+    ],
     "fallback_order": [
       "gemini",
       "groq",

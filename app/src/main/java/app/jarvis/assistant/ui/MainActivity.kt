@@ -52,6 +52,7 @@ import androidx.core.content.ContextCompat
 import app.jarvis.assistant.BuildConfig
 import app.jarvis.assistant.ListenerService
 import app.jarvis.assistant.Prefs
+import app.jarvis.assistant.ai.OpenRouterLogin
 import app.jarvis.assistant.brain.SkillRegistry
 import app.jarvis.assistant.update.Updater
 import kotlinx.coroutines.delay
@@ -244,6 +245,29 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(6.dp))
+                var loginMsg by remember { mutableStateOf("") }
+                Button(onClick = {
+                    loginMsg = "Opening OpenRouter sign-in..."
+                    OpenRouterLogin.start(ctx) { ok, msg ->
+                        runOnUiThread {
+                            loginMsg = if (ok) "Signed in with OpenRouter." else msg
+                            if (ok) { selected = "openrouter"; editing = "openrouter"; keyText = Prefs.apiKey(ctx, "openrouter") }
+                        }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Sign in with OpenRouter (Claude, GPT, Gemini)") }
+                if (loginMsg.isNotBlank()) Text(loginMsg, fontSize = 13.sp)
+                val choices = SkillRegistry.config.optJSONArray("openrouter_choices")
+                if (selected == "openrouter" && choices != null) {
+                    var choice by remember { mutableStateOf(Prefs.getString(ctx, "openrouter_choice", "0")) }
+                    Text("OpenRouter model", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                    for (i in 0 until choices.length()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected = choice == "$i", onClick = { choice = "$i"; Prefs.putString(ctx, "openrouter_choice", "$i") })
+                            Text(choices.getJSONObject(i).optString("label"))
+                        }
+                    }
+                }
+                Text("Or paste a key directly:", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 OutlinedTextField(
                     value = keyText, onValueChange = { keyText = it; saved = false },
                     label = { Text("API key for ${Prefs.PROVIDER_LABELS[editing]}") },

@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths-ignore:
       - "remote/**"
+      - "training/**"
+      - ".github/workflows/train-wakeword.yml"
+      - ".github/workflows/skills.yml"
       - "**.md"
   workflow_dispatch:
 

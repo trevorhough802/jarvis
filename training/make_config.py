@@ -4,7 +4,7 @@ smoke = len(sys.argv) > 1 and sys.argv[1] == "smoke"
 cfg = yaml.safe_load(open("openwakeword/examples/custom_model.yml"))
 cfg["model_name"] = "jarvis"
 # Jarvis should wake on "Jarvis" anywhere in a sentence, so train on the word alone and common lead-ins.
-cfg["target_phrase"] = ["jarvis", "hey jarvis", "yo jarvis", "sup jarvis", "okay jarvis", "jarvis,"]
+cfg["target_phrase"] = ["jarvis", "hey jarvis", "yo jarvis", "sup jarvis", "okay jarvis"]
 cfg["custom_negative_phrases"] = ["travis", "harvest", "nervous", "service", "marvelous", "jervis",
                                   "carvings", "starving", "jar of this", "chavez", "davis", "artist"]
 cfg["n_samples"] = 300 if smoke else 8000
