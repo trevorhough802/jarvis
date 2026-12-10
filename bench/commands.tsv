@@ -1,0 +1,76 @@
+# Command-understanding benchmark for Jarvis.
+# Each line: what was heard <TAB> skill that should handle it ("ai" = no skill, goes to the AI) <TAB> optional expected value.
+# Expected values: timer=<seconds>, alarm=<H:MM 24h>, app=<name>, percent=<n>, clean=<text after cleanup>.
+# Add real phrases Trevor uses here. Never delete a line to make the score go up.
+Hey Jarvis, what time is it?	time	clean=what time is it
+Jarvis what's the time	time
+yo Jarvis, time	time
+what time is it Jarvis	time
+sup Jarvis what's the current time	time
+Jarvis, what's the date today	date
+what day is it, Jarvis	date
+hey Jarvis what's today's date	date
+Jarvis set an alarm for 7 am	alarm	alarm=7:00
+Jarvis set an alarm for 7:30 p.m.	alarm	alarm=19:30
+hey Jarvis wake me up at 6 in the morning	alarm	alarm=6:00
+Jarvis alarm for 9 15 tonight	alarm	alarm=21:15
+Jarvis set an alarm for 12 am	alarm	alarm=0:00
+Jarvis wake me up at 5:45	alarm	alarm=5:45
+Jarvis set a timer for 10 minutes	timer	timer=600
+yo Jarvis timer for 1 hour 10 minutes	timer	timer=4200
+Jarvis set a timer for half an hour	timer	timer=1800
+Jarvis set a timer for a minute	timer	timer=60
+Jarvis timer 30 seconds	timer	timer=30
+Jarvis remind me in 20 minutes	timer	timer=1200
+Jarvis start a countdown for five minutes	timer	timer=300
+Jarvis set a 5 minute timer	timer	timer=300
+Jarvis set a timer for two and a half minutes	timer	timer=150
+Jarvis, open Spotify	open_app	app=spotify
+hey Jarvis launch the google maps app	open_app	app=google maps
+Jarvis open YouTube please	open_app	app=youtube
+Jarvis bring up my camera	open_app	app=camera
+Jarvis can you open Instagram	open_app	app=instagram
+Jarvis what's the weather	weather
+Jarvis what's the weather like tomorrow	weather
+Jarvis is it going to rain today	weather
+Jarvis will it snow tomorrow	weather
+Jarvis how cold is it outside	weather
+Jarvis do I need an umbrella today	weather
+Jarvis what's the forecast	weather
+Jarvis turn on the flashlight	flashlight
+Jarvis flashlight off	flashlight
+Jarvis turn the torch on	flashlight
+Jarvis turn off the flash light	flashlight
+Jarvis turn the volume up	volume
+Jarvis set volume to 40 percent	volume	percent=40
+Jarvis mute	volume
+Jarvis louder	volume
+Jarvis turn it down	volume
+Jarvis volume to 80%	volume	percent=80
+Jarvis switch to Claude	switch_model
+Jarvis use gemini	switch_model
+Jarvis change to chat gpt	switch_model
+Jarvis what can you do	skills
+Jarvis what are your skills	skills
+Jarvis what's new	whats_new
+Jarvis what version are you	whats_new
+Jarvis how are you	greeting
+yo Jarvis what's up	greeting
+Jarvis you there?	greeting
+Jarvis stop	stop
+Jarvis never mind	stop
+Jarvis cancel	stop
+Jarvis forget it	stop
+hey Jarvis	none	clean=
+sup Jarvis	none	clean=
+Jarvis tell me a joke	ai
+Jarvis who won the game last night	ai
+Jarvis what is the capital of Australia	ai
+Jarvis how far is the moon	ai
+Jarvis play some music	ai
+Jarvis what should I make for dinner	ai
+Jarvis explain how a jet engine works	ai
+Jarvis what's the time in Tokyo	ai
+Jarvis help me write a text to my boss	ai
+Jarvis start thinking about a birthday gift for my mom	ai
+Jarvis run me through the news	ai

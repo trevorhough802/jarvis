@@ -53,7 +53,8 @@ object SkillRegistry {
         if (apply(prev)) File(context.filesDir, CACHE).writeText(prev)
     }
 
-    private fun apply(json: String): Boolean = try {
+    /** Parse and activate a skills file. Internal so the benchmark can load remote/jarvis.json on a plain JVM. */
+    internal fun apply(json: String): Boolean = try {
         val root = JSONObject(json)
         val arr = root.getJSONArray("skills")
         val list = (0 until arr.length()).map { i ->
