@@ -1,0 +1,23 @@
+Validation audio: 10.7 h; 2000 positive clips; 2000 sound-alike clips
+
+== jarvis_model/jarvis.onnx
+threshold | recall | sound-alike accepted | false wakes/h (1 frame) | false wakes/h (2 frames)
+0.2 | 0.614 | 0.014 | 6.54 | 2.62
+0.3 | 0.608 | 0.013 | 5.61 | 2.06
+0.4 | 0.603 | 0.013 | 4.39 | 1.50
+0.5 | 0.595 | 0.013 | 3.83 | 1.31
+0.6 | 0.589 | 0.012 | 3.37 | 1.12
+0.7 | 0.584 | 0.011 | 3.18 | 0.93
+0.8 | 0.571 | 0.011 | 2.71 | 0.65
+0.9 | 0.552 | 0.009 | 1.96 | 0.56
+
+== hey_jarvis.onnx
+threshold | recall | sound-alike accepted | false wakes/h (1 frame) | false wakes/h (2 frames)
+0.2 | 0.544 | 0.011 | 7.76 | 3.93
+0.3 | 0.492 | 0.010 | 3.65 | 1.22
+0.4 | 0.450 | 0.008 | 1.50 | 0.75
+0.5 | 0.402 | 0.005 | 0.47 | 0.19
+0.6 | 0.391 | 0.005 | 0.47 | 0.09
+0.7 | 0.380 | 0.005 | 0.47 | 0.00
+0.8 | 0.364 | 0.005 | 0.47 | 0.00
+0.9 | 0.337 | 0.005 | 0.37 | 0.00
