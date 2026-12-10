@@ -1,0 +1,79 @@
+name: Train Jarvis wake word
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke (quick pipeline test) or full"
+        default: full
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install training tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q espeak-ng ffmpeg
+          git clone --depth 1 --branch v2.0.0 https://github.com/rhasspy/piper-sample-generator
+          wget -q -O piper-sample-generator/models/en_US-libritts_r-medium.pt \
+            https://github.com/rhasspy/piper-sample-generator/releases/download/v2.0.0/en_US-libritts_r-medium.pt
+          git clone --depth 1 https://github.com/dscripka/openwakeword
+          pip install -q torch==2.1.2 torchaudio==2.1.2 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "numpy<2" piper-phonemize webrtcvad -e ./openwakeword \
+            mutagen==1.47.0 torchinfo==1.8.0 torchmetrics==1.2.0 speechbrain==0.5.14 audiomentations==0.33.0 \
+            torch-audiomentations==0.11.0 acoustics==0.2.6 pronouncing==0.2.0 datasets==2.14.6 "pyarrow<15" \
+            deep-phonemizer==0.0.19 onnx onnxruntime pyyaml tqdm scipy
+          mkdir -p openwakeword/openwakeword/resources/models
+          for f in embedding_model.onnx melspectrogram.onnx embedding_model.tflite melspectrogram.tflite; do
+            wget -q -O openwakeword/openwakeword/resources/models/$f https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/$f
+          done
+
+      - name: Download training audio
+        run: python training/prepare_data.py ${{ inputs.mode == 'smoke' && '0.1' || '1' }}
+
+      - name: Download precomputed negative features
+        run: |
+          wget -q https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/main/validation_set_features.npy
+          wget -q https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/main/openwakeword_features_ACAV100M_2000_hrs_16bit.npy
+          ls -la *.npy; df -h /
+
+      - name: Configure
+        run: python training/make_config.py ${{ inputs.mode }}
+
+      - name: Generate synthetic "Jarvis" clips
+        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --generate_clips 2>&1 | tail -40
+
+      - name: Augment clips
+        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --augment_clips 2>&1 | tail -40
+
+      - name: Train model
+        run: python openwakeword/openwakeword/train.py --training_config jarvis.yml --train_model 2>&1 | tee train.log | tail -80
+
+      - name: Save model to a branch
+        run: |
+          ls -la jarvis_model
+          BR="wakeword-model-${{ inputs.mode }}-${{ github.run_number }}"
+          git config user.name "jarvis-build"; git config user.email "jarvis-build@users.noreply.github.com"
+          git checkout -b "$BR"
+          mkdir -p training/results
+          cp jarvis_model/jarvis.onnx training/results/jarvis.onnx
+          grep -iE "recall|accuracy|false|fp|best|final" train.log | tail -60 > training/results/metrics.txt || true
+          tail -200 train.log > training/results/train-tail.log
+          git add training/results
+          git commit -m "Trained Jarvis wake word model (${{ inputs.mode }}, run ${{ github.run_number }}) [skip ci]"
+          git push origin "$BR"
