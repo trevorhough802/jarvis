@@ -24,6 +24,8 @@ class AiClient(private val context: Context) {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
     private val json = "application/json".toMediaType()
+    private var cachedModels: JSONArray? = null
+    private var cachedAt = 0L
     private val history = ArrayDeque<Pair<String, String>>() // (user, assistant) recent turns
 
     data class Answer(val text: String, val provider: String)
@@ -112,7 +114,8 @@ class AiClient(private val context: Context) {
 
     private fun openAiCompatible(url: String, p: String, system: String, q: String): String {
         val defaults = mapOf("groq" to "llama-3.3-70b-versatile", "openrouter" to "meta-llama/llama-3.3-70b-instruct:free", "openai" to "gpt-5-mini")
-        val body = JSONObject().put("model", model(p, defaults[p]!!)).put("messages", messages(system, q))
+        val m = if (p == "openrouter") openRouterModel() ?: model(p, defaults[p]!!) else model(p, defaults[p]!!)
+        val body = JSONObject().put("model", m).put("messages", messages(system, q))
         val req = Request.Builder().url(url)
             .header("Authorization", "Bearer " + Prefs.apiKey(context, p))
             .post(body.toString().toRequestBody(json)).build()
@@ -132,6 +135,28 @@ class AiClient(private val context: Context) {
         val content = post(req).getJSONArray("content")
         return (0 until content.length()).map { content.getJSONObject(it) }
             .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
+    }
+
+    /**
+     * The OpenRouter model picked in settings. Choices come from the skills file as patterns
+     * (e.g. "^anthropic/claude-sonnet"), resolved to the newest matching model OpenRouter offers.
+     */
+    private fun openRouterModel(): String? {
+        val choices = SkillRegistry.config.optJSONArray("openrouter_choices") ?: return null
+        val idx = Prefs.getString(context, "openrouter_choice", "0").toIntOrNull() ?: 0
+        val choice = choices.optJSONObject(idx) ?: return null
+        choice.optString("id").ifBlank { null }?.let { return it }
+        val pattern = Regex(choice.optString("match").ifBlank { return null })
+        val now = System.currentTimeMillis()
+        if (cachedModels == null || now - cachedAt > 6 * 3600_000L) {
+            http.newCall(Request.Builder().url("https://openrouter.ai/api/v1/models").build()).execute().use { r ->
+                if (r.isSuccessful) { cachedModels = JSONObject(r.body?.string().orEmpty()).getJSONArray("data"); cachedAt = now }
+            }
+        }
+        val data = cachedModels ?: return null
+        return (0 until data.length()).map { data.getJSONObject(it) }
+            .filter { pattern.containsMatchIn(it.optString("id")) }
+            .maxByOrNull { it.optLong("created") }?.optString("id")
     }
 
     /** Strip markdown so it reads well aloud. */
