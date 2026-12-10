@@ -23,3 +23,5 @@ Each skill in `remote/jarvis.json` has `patterns` (regular expressions; the firs
 | `battery`, `random`, `time`, `date`, `weather`, `flashlight`, `volume`, `open_app`, `switch_model`, `list_skills`, `whats_new`, `stop` | Built in | none |
 
 `tests/skill_routing.json` lists sample commands and the skill each should reach. `python3 tests/check_skills.py` checks them; CI runs it on every change.
+- `bench/` - speed and accuracy benchmark for understanding commands. Every pull request is scored against `main`.
+- `OPTIMIZER.md` - rules for the weekly automated optimizer, which proposes improvements as pull requests.

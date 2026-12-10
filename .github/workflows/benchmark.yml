@@ -1,0 +1,71 @@
+name: Benchmark
+
+# Runs on every pull request: unit tests, then the speed/accuracy benchmark on the change and on main.
+# A change that makes Jarvis understand commands worse fails this check.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Unit tests and benchmark (this change)
+        run: |
+          gradle --no-daemon :app:testDebugUnitTest
+          cp app/build/bench/commands.json "$RUNNER_TEMP/new.json"
+
+      - name: Benchmark main with the same test phrases
+        continue-on-error: true
+        run: |
+          BASE="${{ github.event.pull_request.base.sha || 'origin/main' }}"
+          git worktree add "$RUNNER_TEMP/base" "$BASE"
+          cd "$RUNNER_TEMP/base"
+          # Use this change's phrases and benchmark code, so both sides answer the same test.
+          rm -rf bench app/src/test/java/app/jarvis/assistant/bench
+          cp -r "$GITHUB_WORKSPACE/bench" bench
+          cp -r "$GITHUB_WORKSPACE/app/src/test/java/app/jarvis/assistant/bench" app/src/test/java/app/jarvis/assistant/bench
+          cp "$GITHUB_WORKSPACE/app/build.gradle.kts" app/build.gradle.kts.new
+          grep -q 'org.json:json' app/build.gradle.kts || mv app/build.gradle.kts.new app/build.gradle.kts
+          gradle --no-daemon :app:testDebugUnitTest --tests 'app.jarvis.assistant.bench.*'
+          cp app/build/bench/commands.json "$RUNNER_TEMP/old.json"
+
+      - name: Compare
+        run: |
+          python3 bench/compare.py "$RUNNER_TEMP/new.json" "$RUNNER_TEMP/old.json" "$RUNNER_TEMP/report.md"
+          BASE="${{ github.event.pull_request.base.sha || 'origin/main' }}"
+          REMOVED=$(git diff --numstat "$BASE" HEAD -- bench/commands.tsv | awk '{print $2}')
+          if [ "${REMOVED:-0}" -gt 0 ]; then
+            echo "" >> "$RUNNER_TEMP/report.md"
+            echo "**Warning: this change removes or rewrites $REMOVED test phrase line(s). Check that it isn't hiding a failure.**" >> "$RUNNER_TEMP/report.md"
+            echo "::warning::bench/commands.tsv lines removed or changed: $REMOVED"
+          fi
+
+      - name: Show report
+        if: always()
+        run: cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark
+          path: |
+            ${{ runner.temp }}/new.json
+            ${{ runner.temp }}/old.json
+            ${{ runner.temp }}/report.md

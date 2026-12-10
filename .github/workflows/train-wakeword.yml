@@ -54,7 +54,26 @@ jobs:
         run: |
           wget -q https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/main/validation_set_features.npy
           wget -q https://huggingface.co/datasets/davidscripka/openwakeword_features/resolve/main/openwakeword_features_ACAV100M_2000_hrs_16bit.npy
-          ls -la *.npy; df -h /
+          # Keep ~1M diverse rows (about 3 GB) so training reads from memory instead of a 17 GB file.
+          python - <<'PY'
+          import numpy as np
+          src = np.load("openwakeword_features_ACAV100M_2000_hrs_16bit.npy", mmap_mode="r")
+          n, chunk, parts = len(src), 10000, 150
+          starts = np.linspace(0, n - chunk, parts).astype(int)
+          sub = np.concatenate([np.asarray(src[s:s + chunk]) for s in starts])
+          np.save("acav_subset.npy", sub)
+          print("full rows", n, "subset", sub.shape, sub.dtype)
+          PY
+          rm openwakeword_features_ACAV100M_2000_hrs_16bit.npy
+          ls -la *.npy; df -h /; free -g
+
+      - name: Reuse generated clips from an earlier run
+        if: inputs.mode == 'full'
+        uses: actions/cache@v4
+        with:
+          path: jarvis_model
+          key: jarvis-clips-v1-${{ hashFiles('training/make_config.py') }}
+          restore-keys: jarvis-clips-v1-
 
       - name: Configure
         run: python training/make_config.py ${{ inputs.mode }}
@@ -66,7 +85,13 @@ jobs:
         run: python training/run_train.py --training_config jarvis.yml --augment_clips 2>&1 | tail -40
 
       - name: Train model
-        run: python training/run_train.py --training_config jarvis.yml --train_model 2>&1 | tee train.log | tail -80
+        run: python training/run_train.py --training_config jarvis.yml --train_model 2>&1 | tee train.log | tail -80 || test -f jarvis_model/jarvis.onnx
+
+      - name: Evaluate against the stock "Hey Jarvis" model
+        run: |
+          wget -q -O hey_jarvis.onnx https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/hey_jarvis_v0.1.onnx
+          rm -f jarvis_model/jarvis/*.tflite
+          python training/evaluate.py jarvis_model/jarvis.onnx hey_jarvis.onnx
 
       - name: Save model to a branch
         run: |
@@ -78,6 +103,7 @@ jobs:
           cp jarvis_model/jarvis.onnx training/results/jarvis.onnx
           grep -iE "recall|accuracy|false|fp|best|final" train.log | tail -60 > training/results/metrics.txt || true
           tail -200 train.log > training/results/train-tail.log
+          cp eval.txt training/results/eval.txt
           git add training/results
           git commit -m "Trained Jarvis wake word model (${{ inputs.mode }}, run ${{ github.run_number }}) [skip ci]"
           git push origin "$BR"
