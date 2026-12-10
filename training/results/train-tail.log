@@ -1,0 +1,41 @@
+/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/torch_audiomentations/utils/io.py:27: UserWarning: torchaudio._backend.set_audio_backend has been deprecated. With dispatcher enabled, this function is no-op. You can remove the function call.
+  torchaudio.set_audio_backend("soundfile")
+torchvision is not available - cannot save figures
+INFO:root:##################################################
+Starting training sequence 1...
+##################################################
+Training:   0%|          | 0/300 [00:00<?, ?it/s]Training:   2%|▏         | 5/300 [00:00<00:06, 46.98it/s]Training:   5%|▌         | 16/300 [00:00<00:03, 80.98it/s]Training:   8%|▊         | 25/300 [00:00<00:03, 75.45it/s]Training:  12%|█▏        | 36/300 [00:00<00:03, 87.63it/s]Training:  15%|█▌        | 46/300 [00:00<00:02, 91.50it/s]Training:  19%|█▊        | 56/300 [00:00<00:02, 88.07it/s]Training:  22%|██▏       | 65/300 [00:00<00:02, 83.76it/s]Training:  26%|██▌       | 77/300 [00:00<00:02, 91.17it/s]Training:  30%|██▉       | 89/300 [00:00<00:02, 98.79it/s]Training:  33%|███▎      | 99/300 [00:01<00:02, 96.28it/s]Training:  36%|███▋      | 109/300 [00:01<00:02, 87.59it/s]Training:  39%|███▉      | 118/300 [00:01<00:02, 81.10it/s]Training:  42%|████▏     | 127/300 [00:01<00:02, 77.03it/s]Training:  45%|████▌     | 135/300 [00:01<00:02, 72.71it/s]Training:  48%|████▊     | 143/300 [00:01<00:02, 69.92it/s]Training:  50%|█████     | 151/300 [00:01<00:02, 71.54it/s]Training:  53%|█████▎    | 159/300 [00:02<00:02, 67.43it/s]Training:  56%|█████▌    | 167/300 [00:02<00:01, 68.56it/s]Training:  58%|█████▊    | 174/300 [00:02<00:02, 59.43it/s]Training:  60%|██████    | 181/300 [00:02<00:02, 55.93it/s]Training:  64%|██████▍   | 193/300 [00:02<00:01, 70.30it/s]Training:  67%|██████▋   | 202/300 [00:02<00:01, 70.75it/s]Training:  70%|███████   | 210/300 [00:02<00:01, 72.75it/s]Training:  73%|███████▎  | 220/300 [00:02<00:01, 75.45it/s]Training:  76%|███████▌  | 228/300 [00:09<00:16,  4.36it/s]Training:  76%|███████▌  | 228/300 [00:20<00:16,  4.36it/s]Training:  78%|███████▊  | 233/300 [00:21<00:43,  1.54it/s]Training:  79%|███████▉  | 237/300 [00:26<00:48,  1.29it/s]Training:  80%|████████  | 241/300 [00:32<00:53,  1.09it/s]Training:  82%|████████▏ | 245/300 [00:38<00:57,  1.04s/it]Training:  83%|████████▎ | 249/300 [00:44<00:58,  1.15s/it]Training:  84%|████████▍ | 253/300 [00:49<00:55,  1.19s/it]Training:  86%|████████▌ | 257/300 [00:55<00:54,  1.26s/it]Training:  87%|████████▋ | 261/300 [01:00<00:51,  1.32s/it]Training:  88%|████████▊ | 265/300 [01:06<00:46,  1.32s/it]Training:  90%|████████▉ | 269/300 [01:12<00:42,  1.38s/it]Training:  91%|█████████ | 273/300 [01:17<00:37,  1.39s/it]Training:  92%|█████████▏| 277/300 [01:23<00:32,  1.40s/it]Training:  94%|█████████▎| 281/300 [01:28<00:26,  1.37s/it]Training:  95%|█████████▌| 285/300 [01:34<00:20,  1.39s/it]Training:  96%|█████████▋| 289/300 [01:40<00:15,  1.41s/it]Training:  98%|█████████▊| 293/300 [01:46<00:09,  1.41s/it]Training:  99%|█████████▉| 297/300 [01:51<00:04,  1.42s/it]Training: 100%|█████████▉| 299/300 [01:51<00:00,  2.67it/s]
+INFO:root:##################################################
+Starting training sequence 2...
+##################################################
+INFO:root:Increasing weight on negative examples to reduce false positives...
+Training:   0%|          | 0/30.0 [00:00<?, ?it/s]Training:  10%|█         | 3/30.0 [00:08<01:14,  2.75s/it]Training:  13%|█▎        | 4/30.0 [00:08<00:50,  1.94s/it]Training:  17%|█▋        | 5/30.0 [00:14<01:16,  3.07s/it]Training:  20%|██        | 6/30.0 [00:20<01:36,  4.03s/it]Training:  27%|██▋       | 8/30.0 [00:25<01:15,  3.42s/it]Training:  30%|███       | 9/30.0 [00:31<01:26,  4.14s/it]Training:  33%|███▎      | 10/30.0 [00:32<01:01,  3.09s/it]Training:  37%|███▋      | 11/30.0 [00:37<01:09,  3.67s/it]Training:  40%|████      | 12/30.0 [00:43<01:17,  4.31s/it]Training:  47%|████▋     | 14/30.0 [00:48<00:58,  3.66s/it]Training:  50%|█████     | 15/30.0 [00:54<01:01,  4.12s/it]Training:  53%|█████▎    | 16/30.0 [00:54<00:43,  3.12s/it]Training:  57%|█████▋    | 17/30.0 [01:00<00:51,  3.95s/it]Training:  60%|██████    | 18/30.0 [01:08<01:00,  5.02s/it]Training:  63%|██████▎   | 19/30.0 [01:08<00:40,  3.65s/it]Training:  67%|██████▋   | 20/30.0 [01:14<00:40,  4.10s/it]Training:  70%|███████   | 21/30.0 [01:20<00:41,  4.64s/it]Training:  77%|███████▋  | 23/30.0 [01:25<00:25,  3.69s/it]Training:  80%|████████  | 24/30.0 [01:31<00:25,  4.21s/it]Training:  87%|████████▋ | 26/30.0 [01:36<00:14,  3.68s/it]Training:  90%|█████████ | 27/30.0 [01:42<00:12,  4.09s/it]Training:  97%|█████████▋| 29/30.0 [01:47<00:03,  3.50s/it]Training:  97%|█████████▋| 29/30.0 [01:47<00:03,  3.71s/it]
+INFO:root:##################################################
+Starting training sequence 3...
+##################################################
+INFO:root:Increasing weight on negative examples to reduce false positives...
+Training:   0%|          | 0/30.0 [00:00<?, ?it/s]Training:  10%|█         | 3/30.0 [00:07<01:04,  2.39s/it]Training:  17%|█▋        | 5/30.0 [00:13<01:06,  2.65s/it]Training:  20%|██        | 6/30.0 [00:18<01:19,  3.29s/it]Training:  27%|██▋       | 8/30.0 [00:24<01:09,  3.17s/it]Training:  30%|███       | 9/30.0 [00:29<01:15,  3.62s/it]Training:  37%|███▋      | 11/30.0 [00:35<01:03,  3.35s/it]Training:  40%|████      | 12/30.0 [00:40<01:09,  3.83s/it]Training:  47%|████▋     | 14/30.0 [00:46<00:54,  3.43s/it]Training:  50%|█████     | 15/30.0 [00:51<00:56,  3.79s/it]Training:  57%|█████▋    | 17/30.0 [00:57<00:44,  3.45s/it]Training:  60%|██████    | 18/30.0 [01:02<00:47,  3.93s/it]Training:  67%|██████▋   | 20/30.0 [01:08<00:34,  3.47s/it]Training:  70%|███████   | 21/30.0 [01:14<00:35,  3.96s/it]Training:  77%|███████▋  | 23/30.0 [01:19<00:24,  3.55s/it]Training:  80%|████████  | 24/30.0 [01:24<00:23,  3.89s/it]Training:  87%|████████▋ | 26/30.0 [01:30<00:14,  3.56s/it]Training:  90%|█████████ | 27/30.0 [01:36<00:11,  3.91s/it]Training:  97%|█████████▋| 29/30.0 [01:42<00:03,  3.55s/it]Training:  97%|█████████▋| 29/30.0 [01:42<00:03,  3.52s/it]
+INFO:root:Merging checkpoints above the 90th percentile into single model...
+INFO:root:
+################
+Final Model Accuracy: 0.5
+Final Model Recall: 0.0
+Final Model False Positives per Hour: 0.0
+################
+
+INFO:root:####
+Saving ONNX mode as '/home/runner/work/jarvis/jarvis/jarvis_model/jarvis.onnx'
+Traceback (most recent call last):
+  File "/home/runner/work/jarvis/jarvis/training/run_train.py", line 19, in <module>
+    runpy.run_path("openwakeword/openwakeword/train.py", run_name="__main__")
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/runpy.py", line 289, in run_path
+    return _run_module_code(code, init_globals, run_name,
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/runpy.py", line 96, in _run_module_code
+    _run_code(code, mod_globals, init_globals,
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "openwakeword/openwakeword/train.py", line 909, in <module>
+    convert_onnx_to_tflite(os.path.join(config["output_dir"], config["model_name"] + ".onnx"),
+  File "openwakeword/openwakeword/train.py", line 578, in convert_onnx_to_tflite
+    from onnx_tf.backend import prepare
+ModuleNotFoundError: No module named 'onnx_tf'
