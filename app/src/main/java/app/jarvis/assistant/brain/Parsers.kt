@@ -146,4 +146,18 @@ object Parsers {
         }
         return "${rng.nextInt(1, 101)}."
     }
+
+    private val yes = Regex("^(yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|send it|send|call|call them|confirm|affirmative|please do|correct|that's right|right)( please)?( sir)?$", RegexOption.IGNORE_CASE)
+    private val no = Regex("^(no|nope|nah|don't|do not|cancel|stop|never ?mind|wait|hold on|negative)\\b.*", RegexOption.IGNORE_CASE)
+
+    /** A spoken yes to "Shall I call?" / "Send it?". */
+    fun isYes(text: String) = yes.matches(text.trim().trimEnd('.', '!'))
+    fun isNo(text: String) = no.matches(text.trim())
+
+    /** "5551234567" -> "5 5 5, 1 2 3, 4 5 6 7" so the voice reads digits, not a huge number. */
+    fun spokenNumber(number: String): String {
+        val d = number.filter { it.isDigit() }
+        if (d.length != 10) return d.toCharArray().joinToString(" ")
+        return listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toCharArray().joinToString(" ") }
+    }
 }

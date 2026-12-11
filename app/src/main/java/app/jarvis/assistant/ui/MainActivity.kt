@@ -60,6 +60,7 @@ import app.jarvis.assistant.Status
 import app.jarvis.assistant.ai.AiClient
 import app.jarvis.assistant.ai.KeyKind
 import app.jarvis.assistant.ai.OpenRouterLogin
+import app.jarvis.assistant.brain.LearnedStore
 import app.jarvis.assistant.brain.SkillRegistry
 import app.jarvis.assistant.update.Updater
 import kotlinx.coroutines.delay
@@ -263,6 +264,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // ---- Skills Jarvis taught himself
+            LearnedSkills(tick)
+
             // ---- Skills
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -279,7 +283,32 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun LearnedSkills(tick: Int) {
+        val store = remember { LearnedStore(this) }
+        var list by remember(tick) { mutableStateOf(store.all()) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Learned skills (${list.size})", fontWeight = FontWeight.SemiBold)
+                Text("Things Jarvis taught himself with the AI. They run instantly and work offline. " +
+                    "Delete one if it does the wrong thing, or say \"Jarvis, forget the ... skill\".", color = Color.Gray, fontSize = 13.sp)
+                if (list.isEmpty()) Text("None yet. Ask Jarvis for something new and he'll learn it.", fontSize = 14.sp)
+                list.forEach { s ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text("\"${s.example}\" · used ${s.uses}×", fontSize = 12.sp, color = Color.Gray)
+                        }
+                        TextButton(onClick = { store.remove(s.id); list = store.all() }) { Text("Delete") }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
     private fun key(tick: Int, content: @Composable () -> Unit) = androidx.compose.runtime.key(tick) { content() }
+
+    private val phonePerms = arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.READ_PHONE_STATE)
 
     /** Everything Jarvis needs permission for: label, done?, and how to fix it. */
     private fun setupItems(onPerms: (Array<String>) -> Unit): List<Triple<String, Boolean, () -> Unit>> {
@@ -290,6 +319,9 @@ class MainActivity : ComponentActivity() {
             Triple("Microphone", granted(Manifest.permission.RECORD_AUDIO)) { onPerms(arrayOf(Manifest.permission.RECORD_AUDIO)) },
             Triple("Notifications", granted(Manifest.permission.POST_NOTIFICATIONS)) { onPerms(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) },
             Triple("Location (for weather)", granted(Manifest.permission.ACCESS_COARSE_LOCATION)) { onPerms(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)) },
+            Triple("Calls (place, answer and hang up)", phonePerms.all { granted(it) }) { onPerms(phonePerms) },
+            Triple("Contacts (call and text by name)", granted(Manifest.permission.READ_CONTACTS)) { onPerms(arrayOf(Manifest.permission.READ_CONTACTS)) },
+            Triple("Send texts", granted(Manifest.permission.SEND_SMS)) { onPerms(arrayOf(Manifest.permission.SEND_SMS)) },
             Triple("Never put Jarvis to sleep", pm.isIgnoringBatteryOptimizations(packageName)) {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             },

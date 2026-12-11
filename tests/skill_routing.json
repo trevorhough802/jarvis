@@ -1425,5 +1425,31 @@
  {
   "say": "what's the meaning of life",
   "skill": null
+ },
+ {
+  "say": "hang up",
+  "skill": "hang_up"
+ },
+ {
+  "say": "Jarvis, end the call",
+  "skill": "hang_up"
+ },
+ {
+  "say": "answer the phone",
+  "skill": "answer_call"
+ },
+ {
+  "say": "pick up",
+  "skill": "answer_call"
+ },
+ {
+  "say": "call Mom please",
+  "skill": "call_contact",
+  "query": "mom"
+ },
+ {
+  "say": "pull up Tokyo on google maps",
+  "skill": "show_map",
+  "query": "tokyo"
  }
 ]
