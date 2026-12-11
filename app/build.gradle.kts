@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,7 +18,7 @@ if (!sherpaAar.exists()) {
     sherpaAar.parentFile.mkdirs()
     val url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-$sherpaVersion.aar"
     logger.lifecycle("Downloading $url")
-    java.net.URI(url).toURL().openStream().use { input -> sherpaAar.outputStream().use { input.copyTo(it) } }
+    URI(url).toURL().openStream().use { input -> sherpaAar.outputStream().use { input.copyTo(it) } }
 }
 
 android {
