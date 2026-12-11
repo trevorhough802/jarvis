@@ -16,6 +16,7 @@ class JarvisApp : Application() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ALERTS, "Jarvis alerts", NotificationManager.IMPORTANCE_HIGH)
         )
+        try { Prefs.fixMisplacedKeys(this) } catch (_: Exception) {}
         SkillRegistry.load(this)
         UpdateWorker.schedule(this)
     }

@@ -40,6 +40,25 @@ object Prefs {
     fun apiKey(ctx: Context, provider: String) = getSecret(ctx, "key_$provider")
     fun setApiKey(ctx: Context, provider: String, value: String) = setSecret(ctx, "key_$provider", value)
 
+    /**
+     * Fix keys saved under the wrong AI (e.g. a Claude key pasted while Gemini was selected):
+     * move each key to the service it belongs to, and select that service if the selected one has no key.
+     */
+    fun fixMisplacedKeys(ctx: Context) {
+        for (p in PROVIDERS) {
+            val key = apiKey(ctx, p)
+            val real = app.jarvis.assistant.ai.KeyKind.detect(key) ?: continue
+            if (real != p) {
+                if (apiKey(ctx, real).isBlank()) setApiKey(ctx, real, key)
+                setApiKey(ctx, p, "")
+                if (selectedProvider(ctx) == p) setSelectedProvider(ctx, real)
+            }
+        }
+        if (apiKey(ctx, selectedProvider(ctx)).isBlank()) {
+            PROVIDERS.firstOrNull { apiKey(ctx, it).isNotBlank() }?.let { setSelectedProvider(ctx, it) }
+        }
+    }
+
     fun updateToken(ctx: Context) = getSecret(ctx, "update_token")
     fun setUpdateToken(ctx: Context, value: String) = setSecret(ctx, "update_token", value)
 

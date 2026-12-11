@@ -99,11 +99,15 @@ class WakeWordDetector(context: Context, val classifierAssets: List<String> = de
 
         /**
          * Score needed to wake, per model, from the sensitivity slider (0.2..0.9, default 0.6).
-         * Tuned on 10.7 h of everyday audio with the 2-frame rule: custom model at 0.86 gives about
-         * 0.6 false wakes/hour; stock at 0.5 gives about 0.2.
+         * Tuned on 10.7 h of everyday audio with the 2-frame rule: custom model at 0.74 (default) gives
+         * about 0.9 false wakes/hour; stock at 0.5 gives about 0.2. Real voices scored lower than the
+         * synthetic test set, so the custom model is a little more forgiving than before.
          */
         fun threshold(model: String, sensitivity: Float): Float =
-            if (model == CUSTOM_MODEL) 0.98f - 0.2f * sensitivity else 1.1f - sensitivity
+            if (model == CUSTOM_MODEL) 0.95f - 0.35f * sensitivity else 1.1f - sensitivity
+
+        /** Short name shown in the app for each detector. */
+        fun label(model: String) = if (model == CUSTOM_MODEL) "Jarvis model" else "Hey Jarvis model"
 
         /** A wake needs this many consecutive 80 ms frames above threshold; halves false wakes. */
         const val CONSECUTIVE_FRAMES = 2
