@@ -48,7 +48,7 @@ class CommandListener(private val context: Context) {
         val onDevice = order[i]
         val name = if (onDevice) "on-device" else "default"
         val r = try {
-            if (onDevice) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else SpeechRecognizer.createSpeechRecognizer(context)
+            Recognizers.create(context, onDevice)
         } catch (e: Exception) {
             if (i + 1 < order.size) attempt(order, i + 1, audio, onResult)
             else onResult(Outcome("", SpeechRecognizer.ERROR_CLIENT, name))
