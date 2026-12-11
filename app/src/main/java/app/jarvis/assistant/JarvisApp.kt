@@ -19,6 +19,7 @@ class JarvisApp : Application() {
         try { Prefs.fixMisplacedKeys(this) } catch (_: Exception) {}
         SkillRegistry.load(this)
         UpdateWorker.schedule(this)
+        app.jarvis.assistant.overlay.Bubble.init(this)
     }
 
     companion object {
