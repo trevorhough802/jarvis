@@ -29,6 +29,12 @@ object Updater {
     private val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
 
     @Volatile var lastStatus = "Not checked yet"; private set
+
+    /** Result of the last install attempt, kept across restarts so a failure is visible in the app. */
+    fun note(ctx: Context, msg: String) {
+        Prefs.putString(ctx, "install_note", msg)
+        lastStatus = msg
+    }
     @Volatile var lastCheck = 0L; private set
 
     private fun api(ctx: Context, path: String, accept: String = "application/vnd.github+json"): Request {
@@ -51,7 +57,8 @@ object Updater {
                 Log.w(TAG, "update check failed", e)
                 parts += "Update check failed: ${e.message}"
             }
-            lastStatus = parts.joinToString(" ")
+            val installNote = Prefs.getString(ctx, "install_note")
+            lastStatus = (parts + listOfNotNull(installNote.ifBlank { null }?.let { "Last install: $it" })).joinToString(" ")
             lastStatus
         }
     }
@@ -68,12 +75,18 @@ object Updater {
 
     private fun checkApp(ctx: Context): String {
         val release = http.newCall(api(ctx, "releases/latest")).execute().use { r ->
+            if (r.code == 404 || r.code == 401) return "Can't see app updates: the update key is missing or wrong (${r.code})."
             if (!r.isSuccessful) return "No app release found (${r.code})."
             JSONObject(r.body?.string().orEmpty())
         }
         val tag = release.optString("tag_name")
         val code = tag.removePrefix("build-").toIntOrNull() ?: return "Unrecognized release $tag."
-        if (code <= BuildConfig.VERSION_CODE) return "App up to date (${BuildConfig.VERSION_NAME})."
+        if (code <= BuildConfig.VERSION_CODE) {
+            Prefs.putString(ctx, "install_note", "")
+            return "App up to date (${BuildConfig.VERSION_NAME})."
+        }
+        if (!ctx.packageManager.canRequestPackageInstalls())
+            return "Version 0.1.$code is ready, but Jarvis isn't allowed to install updates. Tap Allow next to \"Install its own updates\"."
         val assets = release.getJSONArray("assets")
         val asset = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.optString("name").endsWith(".apk") }
             ?: return "Release $tag has no APK."
