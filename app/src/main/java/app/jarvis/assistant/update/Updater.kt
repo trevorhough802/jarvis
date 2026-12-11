@@ -29,6 +29,10 @@ object Updater {
     private val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
 
     @Volatile var lastStatus = "Not checked yet"; private set
+    /** Newest app version published on GitHub (e.g. 128), 0 if not known yet, and when it was published. */
+    @Volatile var latestCode = 0; private set
+    @Volatile var latestAt = ""; private set
+    @Volatile var latestNotes = ""; private set
 
     /** Result of the last install attempt, kept across restarts so a failure is visible in the app. */
     fun note(ctx: Context, msg: String) {
@@ -81,6 +85,9 @@ object Updater {
         }
         val tag = release.optString("tag_name")
         val code = tag.removePrefix("build-").toIntOrNull() ?: return "Unrecognized release $tag."
+        latestCode = code
+        latestAt = release.optString("published_at")
+        latestNotes = release.optString("body")
         if (code <= BuildConfig.VERSION_CODE) {
             Prefs.putString(ctx, "install_note", "")
             return "App up to date (${BuildConfig.VERSION_NAME})."
