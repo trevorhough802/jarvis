@@ -17,7 +17,10 @@ import android.media.ToneGenerator
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.speech.SpeechRecognizer
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
@@ -26,6 +29,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.jarvis.assistant.brain.Brain
+import app.jarvis.assistant.speech.AudioFeed
 import app.jarvis.assistant.speech.CommandListener
 import app.jarvis.assistant.speech.Speaker
 import app.jarvis.assistant.ui.MainActivity
@@ -48,7 +52,13 @@ class ListenerService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     @Volatile private var running = false
-    @Volatile private var paused = false
+    @Volatile private var paused = false            // true = release the microphone entirely (MIC mode)
+    @Volatile private var detecting = true          // false = don't look for the wake word (busy with a command)
+    @Volatile private var micOpen = false
+    @Volatile private var feed: AudioFeed? = null   // where to send live audio while a command is heard (STREAM mode)
+    @Volatile private var commandPeak = 0f          // loudest mic level heard during the current command
+    private var lastSource = CommandListener.Source.MIC
+    private var failStreak = 0
     private var audioThread: Thread? = null
     private lateinit var speaker: Speaker
     private lateinit var commands: CommandListener
@@ -71,7 +81,7 @@ class ListenerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> { stopSelf(); return START_NOT_STICKY }
-            ACTION_TEST -> { main.post { onWake() }; return START_STICKY }
+            ACTION_TEST -> { main.post { onWake(fromWakeWord = false) }; return START_STICKY }
         }
         startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         if (!running) {
@@ -93,6 +103,7 @@ class ListenerService : Service() {
         commandWatchdog?.let { main.removeCallbacks(it) }
         push?.stop()
         commands.cancel()
+        feed?.close(); feed = null
         speaker.shutdown()
         tone?.release()
         scope.cancel()
@@ -159,11 +170,14 @@ class ListenerService : Service() {
         var cooldown = 0
         val hits = IntArray(models.size)
         var silentSince = 0L
+        val recent = ArrayDeque<ShortArray>()   // the last second of audio, sent along with a command
+        var wasDetecting = true
         try {
             while (running) {
                 if (paused) {
                     record?.let { it.stop(); it.release() }; record = null
-                    Thread.sleep(100); continue
+                    micOpen = false
+                    Thread.sleep(50); continue
                 }
                 if (record == null) {
                     record = AudioRecord(
@@ -179,6 +193,7 @@ class ListenerService : Service() {
                         Thread.sleep(1000); continue
                     }
                     record.startRecording()
+                    micOpen = true
                     detector?.reset(); keyword?.reset()
                     cooldown = 10
                     silentSince = 0L
@@ -192,6 +207,7 @@ class ListenerService : Service() {
                     read += n
                 }
                 if (read < chunk.size) continue
+                recent.addLast(chunk.copyOf()); while (recent.size > PREROLL_CHUNKS) recent.removeFirst()
 
                 // Microphone level, and a warning if Android is feeding us pure silence (mic blocked).
                 var sum = 0.0; var peak = 0
@@ -205,6 +221,17 @@ class ListenerService : Service() {
                 } else {
                     if (silentSince != 0L && Status.problem.startsWith("The microphone is sending")) Status.problem = ""
                     silentSince = 0L
+                }
+
+                // Busy with a command: pass the audio to the speech recognizer instead of looking for "Jarvis".
+                feed?.let { f ->
+                    if (f.wantsPreroll) { f.wantsPreroll = false; for (c in recent) f.offer(c) } else f.offer(chunk)
+                    if (Status.micLevel > commandPeak) commandPeak = Status.micLevel
+                }
+                if (!detecting) { wasDetecting = false; continue }
+                if (!wasDetecting) {
+                    wasDetecting = true
+                    detector?.reset(); keyword?.reset(); hits.fill(0); cooldown = 6
                 }
 
                 val sensitivity = Prefs.sensitivity(applicationContext)
@@ -225,11 +252,12 @@ class ListenerService : Service() {
                     hits.fill(0)
                     Status.lastWakeAt = System.currentTimeMillis()
                     Status.lastWakeBy = wokeBy!!
-                    paused = true
-                    main.post { onWake() }
+                    detecting = false
+                    main.post { onWake(fromWakeWord = true) }
                 }
             }
         } finally {
+            micOpen = false
             record?.let { try { it.stop() } catch (_: Exception) {}; it.release() }
             detector?.close()
             keyword?.close()
@@ -237,8 +265,8 @@ class ListenerService : Service() {
     }
 
     /** Wake word heard: chime, listen for the command, act, answer out loud, then go back to listening. */
-    private fun onWake() {
-        paused = true
+    private fun onWake(fromWakeWord: Boolean) {
+        detecting = false
         val pm = getSystemService(PowerManager::class.java)
         val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:command").apply { acquire(60_000) }
         speaker.stop()
@@ -253,36 +281,92 @@ class ListenerService : Service() {
             Status.problem = "A command took too long, so Jarvis went back to listening."
             commands.cancel(); speaker.stop(); resume(wl)
         }.also { main.postDelayed(it, 45_000) }
-        main.postDelayed({
-            commands.listen { text ->
-                Log.i(TAG, "heard: $text")
-                lastHeard = text
-                if (text.isBlank()) {
-                    lastHeard = "(didn't catch anything)"
-                    resume(wl); return@listen
-                }
-                setState("Thinking...", Status.Phase.THINKING)
-                scope.launch {
-                    val reply = try { brain.handle(text) } catch (e: Exception) {
-                        Log.e(TAG, "brain", e); Brain.Reply("Sorry, something went wrong.")
-                    }
-                    lastReply = reply.text
-                    if (reply.text.isBlank()) { resume(wl); return@launch }
-                    setState("Speaking...", Status.Phase.SPEAKING)
-                    speaker.speak(reply.text) {
-                        main.post {
-                            if (reply.followUp) onWake() else resume(wl)
-                        }
-                    }
+        val useStream = Build.VERSION.SDK_INT >= 33 && Prefs.getString(this, "speech_mode", "stream") != "mic"
+        hearCommand(if (useStream) CommandListener.Source.STREAM else CommandListener.Source.MIC, fromWakeWord, wl, retried = false)
+    }
+
+    /** Get the spoken command, by streaming Jarvis's own microphone (no hand-over) or letting the recognizer use the mic. */
+    private fun hearCommand(source: CommandListener.Source, preroll: Boolean, wl: PowerManager.WakeLock, retried: Boolean) {
+        lastSource = source
+        commandPeak = 0f
+        val onOutcome: (CommandListener.Outcome) -> Unit = { o ->
+            feed?.close(); feed = null
+            handleOutcome(o, source, preroll, wl, retried)
+        }
+        if (source == CommandListener.Source.STREAM) {
+            val pipe = try { ParcelFileDescriptor.createPipe() } catch (e: Exception) { null }
+            if (pipe == null) { hearCommand(CommandListener.Source.MIC, preroll, wl, true); return }
+            feed = AudioFeed(pipe[1], preroll)
+            commands.listen(pipe[0]) { o -> try { pipe[0].close() } catch (_: Exception) {}; onOutcome(o) }
+        } else {
+            // Hand the microphone over: release ours, and only start the recognizer once it's really free.
+            paused = true
+            val started = SystemClock.elapsedRealtime()
+            val startWhenFree = object : Runnable {
+                override fun run() {
+                    if (micOpen && SystemClock.elapsedRealtime() - started < 1500) { main.postDelayed(this, 50); return }
+                    commands.listen(null, onOutcome)
                 }
             }
-        }, 150)
+            main.postDelayed(startWhenFree, 100)
+        }
+    }
+
+    private fun handleOutcome(o: CommandListener.Outcome, source: CommandListener.Source, preroll: Boolean,
+                              wl: PowerManager.WakeLock, retried: Boolean) {
+        val text = o.text
+        Log.i(TAG, "heard ($source, ${o.recognizer}): '$text' error=${o.error}")
+        if (text.isBlank()) {
+            val why = o.error?.let { CommandListener.describe(it) } ?: "returned nothing"
+            val spoke = commandPeak > 0.35f
+            Status.problem = "Speech recognizer (${o.recognizer}, ${if (source == CommandListener.Source.STREAM) "shared mic" else "own mic"}) $why." +
+                if (spoke) " Your voice did reach the microphone." else ""
+            lastHeard = "(didn't catch anything)"
+            // Streaming not supported here: try again right away the classic way, and remember it.
+            val streamBroken = source == CommandListener.Source.STREAM &&
+                o.error != SpeechRecognizer.ERROR_NO_MATCH && o.error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+            if (spoke || streamBroken) failStreak++ else failStreak = 0
+            if (failStreak >= 2 || streamBroken) {
+                failStreak = 0
+                val other = if (source == CommandListener.Source.STREAM) CommandListener.Source.MIC else CommandListener.Source.STREAM
+                if (other == CommandListener.Source.MIC || Build.VERSION.SDK_INT >= 33) {
+                    Prefs.putString(this, "speech_mode", if (other == CommandListener.Source.MIC) "mic" else "stream")
+                    Log.w(TAG, "switching command audio to $other")
+                }
+                if (streamBroken && !retried) {
+                    tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+                    hearCommand(CommandListener.Source.MIC, false, wl, retried = true)
+                    return
+                }
+            }
+            resume(wl); return
+        }
+        failStreak = 0
+        if (Status.problem.startsWith("Speech recognizer")) Status.problem = ""
+        lastHeard = text
+        paused = false   // reopen our mic (if it was handed over) but keep wake detection off while busy
+        setState("Thinking...", Status.Phase.THINKING)
+        scope.launch {
+            val reply = try { brain.handle(text) } catch (e: Exception) {
+                Log.e(TAG, "brain", e); Brain.Reply("Sorry, something went wrong.")
+            }
+            lastReply = reply.text
+            if (reply.text.isBlank()) { resume(wl); return@launch }
+            setState("Speaking...", Status.Phase.SPEAKING)
+            speaker.speak(reply.text) {
+                main.post {
+                    if (reply.followUp) { if (wl.isHeld) wl.release(); onWake(fromWakeWord = false) } else resume(wl)
+                }
+            }
+        }
     }
 
     private fun resume(wl: PowerManager.WakeLock) {
         commandWatchdog?.let { main.removeCallbacks(it) }; commandWatchdog = null
+        feed?.close(); feed = null
         if (wl.isHeld) wl.release()
         paused = false
+        detecting = true
         setState("Listening for \"Jarvis\"", Status.Phase.IDLE)
     }
 
@@ -313,6 +397,8 @@ class ListenerService : Service() {
         @Volatile var lastHeard = ""
         @Volatile var lastReply = ""
         const val KEYWORD_LABEL = "Speech detector"
+        /** About one second of audio from before the beep goes to the recognizer with the command. */
+        private const val PREROLL_CHUNKS = 12
 
         val isRunning get() = instance != null
 
