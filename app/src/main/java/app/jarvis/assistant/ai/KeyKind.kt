@@ -7,7 +7,7 @@ object KeyKind {
         val k = key.trim()
         return when {
             k.startsWith("sk-ant-") -> "anthropic"
-            k.startsWith("sk-or-") -> "openrouter"
+            k.startsWith("sk-or-") -> null // OpenRouter, no longer used
             k.startsWith("gsk_") -> "groq"
             k.startsWith("AIza") -> "gemini"
             k.startsWith("sk-") -> "openai"

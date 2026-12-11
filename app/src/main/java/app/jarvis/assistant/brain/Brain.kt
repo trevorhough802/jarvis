@@ -88,6 +88,7 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
             if (!r.miss) return r
         }
         val online = phone.online()
+        var aiFailed = false
         // 3. The AI brain.
         if (online && ai.hasKey()) {
             val hint = route?.let { "skill ${it.first.id} with input \"${it.second}\"" }
@@ -101,6 +102,7 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
                 return Reply(spoken, followUp = pending != null || spoken.trimEnd().endsWith("?"))
             }
             // Every AI failed (quota, outage): fall back to the phone's own skills below.
+            aiFailed = true
         }
         // 4. Built-in skills on the phone.
         if (route != null) {
@@ -110,6 +112,9 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
             if (!r.miss || !online) return r
         }
         if (!online) return queue(text)
+        // Don't make Trevor wait for the same failing AI twice: say what went wrong instead.
+        if (aiFailed) return Reply("I couldn't reach my AI just now, sir. " +
+            AiClient.lastProblem.substringAfter(": ").replaceFirstChar { it.uppercase() }.ifBlank { "Please try again in a moment." })
         return Reply(ai.ask(text).text)
     }
 
@@ -573,7 +578,6 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
             "claude" in t || "anthropic" in t -> "anthropic"
             "gpt" in t || "openai" in t -> "openai"
             "groq" in t || "llama" in t -> "groq"
-            "openrouter" in t -> "openrouter"
             else -> "gemini"
         }
         val label = Prefs.PROVIDER_LABELS[p] ?: p
