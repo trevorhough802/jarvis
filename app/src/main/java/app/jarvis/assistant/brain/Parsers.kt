@@ -146,4 +146,38 @@ object Parsers {
         }
         return "${rng.nextInt(1, 101)}."
     }
+
+    private val yes = Regex("^(yes|yeah|yep|yup|sure|ok|okay|do it|go ahead|send it|send|call|call them|confirm|affirmative|please do|correct|that's right|right)( please)?( sir)?$", RegexOption.IGNORE_CASE)
+    private val no = Regex("^(no|nope|nah|don't|do not|cancel|stop|never ?mind|wait|hold on|negative)\\b.*", RegexOption.IGNORE_CASE)
+
+    /** A spoken yes to "Shall I call?" / "Send it?". */
+    fun isYes(text: String) = yes.matches(text.trim().trimEnd('.', '!'))
+    fun isNo(text: String) = no.matches(text.trim())
+
+    /** "5551234567" -> "5 5 5, 1 2 3, 4 5 6 7" so the voice reads digits, not a huge number. */
+    fun spokenNumber(number: String): String {
+        val d = number.filter { it.isDigit() }
+        if (d.length != 10) return d.toCharArray().joinToString(" ")
+        return listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toCharArray().joinToString(" ") }
+    }
+
+    private val keyWords = mapOf(
+        "zero" to "0", "oh" to "0", "one" to "1", "two" to "2", "to" to "2", "too" to "2", "three" to "3", "four" to "4",
+        "for" to "4", "five" to "5", "six" to "6", "seven" to "7", "eight" to "8", "nine" to "9",
+        "star" to "*", "asterisk" to "*", "pound" to "#", "hash" to "#", "hashtag" to "#", "number sign" to "#",
+    )
+
+    /** "press one for english" -> "1"; "1 2 3 pound" -> "123#". Only the keys part, stops at "for <word>". */
+    fun keypadKeys(text: String): String {
+        val t = text.lowercase().replace("number sign", "pound").replace(Regex("\\bfor (english|spanish|billing|support|.*)$"), "")
+        val out = StringBuilder()
+        for (w in t.split(Regex("[\\s,]+"))) {
+            when {
+                w.isEmpty() -> {}
+                w.all { it.isDigit() || it == '*' || it == '#' } -> out.append(w)
+                keyWords.containsKey(w) -> out.append(keyWords[w])
+            }
+        }
+        return out.toString()
+    }
 }

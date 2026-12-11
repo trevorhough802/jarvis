@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "whats_new": "Over a hundred new skills: music and YouTube, navigation and nearby places, reminders, notes, calendar events, settings like Wi-Fi and Do Not Disturb, battery, camera, translations, conversions, recipes, jokes and more. Ask me what can you do.",
+  "version": 5,
+  "whats_new": "I'm AI-driven now: I use the phone's tools myself, teach myself new skills that then work offline, place and end calls, send texts after reading them back, and show places in Google Maps. When we're offline I'll queue anything that needs the internet and finish it once we're back.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
     "models": {
@@ -39,7 +39,9 @@
       "anthropic",
       "openai"
     ],
-    "temperature_unit": "fahrenheit"
+    "temperature_unit": "fahrenheit",
+    "offline_reply": "I'll need the internet for that, sir, and we're offline. I'll take care of it as soon as we're back online.",
+    "agent_max_rounds": 6
   },
   "skills": [
     {
@@ -625,14 +627,10 @@
       "tier": "less_common",
       "patterns": [
         "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:show|find|look up|pull up)(?: me)? (?<q>.+?) on (?:the |a )?map$",
-        "\\bwhere(?:'?s| is) (?<q>.+?) (?:on the map|located)$"
+        "\\bwhere(?:'?s| is) (?<q>.+?) (?:on the map|located)$",
+        "^(?:pull up|open|show me) (?<q>.+?) (?:in|on) google maps$"
       ],
-      "action": "open_url",
-      "params": {
-        "url": "geo:0,0?q={input}",
-        "reply": "Here's {input} on the map.",
-        "fallback_url": "https://www.google.com/maps/search/?api=1&query={input}"
-      }
+      "action": "show_map"
     },
     {
       "id": "flight_status",
@@ -730,6 +728,28 @@
       "action": "weather"
     },
     {
+      "id": "hang_up",
+      "name": "Hang up",
+      "description": "Hang up.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:hang up|end (?:the |this )?call|hang up (?:the |this )?(?:call|phone))(?: now)?$"
+      ],
+      "action": "hang_up"
+    },
+    {
+      "id": "answer_call",
+      "name": "Answer call",
+      "description": "Answer the phone.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:answer|pick up|accept)(?: (?:the|this|it))?(?: (?:phone|call))?$"
+      ],
+      "action": "answer_call"
+    },
+    {
       "id": "call_number",
       "name": "Dial a number",
       "description": "Call 555 123 4567.",
@@ -738,11 +758,7 @@
       "patterns": [
         "^(?:please )?(?:call|dial|phone|ring) (?<q>\\+?\\d[\\d \\-()]{2,}\\d)$"
       ],
-      "action": "open_url",
-      "params": {
-        "url": "tel:{input}",
-        "reply": "Dialing {input}. Press call when ready, sir."
-      }
+      "action": "call"
     },
     {
       "id": "emergency",
@@ -767,14 +783,10 @@
       "category": "Calls & messages",
       "tier": "common",
       "patterns": [
-        "^(?:please )?(?:call|phone|ring|facetime|video call) (?<q>.+)$",
+        "^(?:please )?(?:call|phone|ring|dial) (?<q>.+?)(?: for me| please| now)?$",
         "^give (?<q>.+?) a (?:call|ring)$"
       ],
-      "action": "intent",
-      "params": {
-        "action": "android.intent.action.DIAL",
-        "reply": "Calling contacts by name arrives with my phone actions update, so I've opened the dialer for {input}."
-      }
+      "action": "call"
     },
     {
       "id": "text_contact",
@@ -787,12 +799,7 @@
         "^send (?<q>\\w+) a (?:text|message)\\b",
         "^(?:send|write) (?:a )?(?:text|message|sms)$"
       ],
-      "action": "intent",
-      "params": {
-        "action": "android.intent.action.VIEW",
-        "data": "sms:",
-        "reply": "Texting contacts by voice arrives with my phone actions update. Messages is open for you, sir."
-      }
+      "action": "text"
     },
     {
       "id": "email",
@@ -1717,14 +1724,99 @@
       }
     },
     {
+      "id": "press_keys",
+      "name": "Press keys in a call",
+      "description": "Press 1 for English.",
+      "category": "Calls & messages",
+      "tier": "common",
+      "patterns": [
+        "^(?:please )?(?:press|push|hit|dial|tap)(?: the)? (?<q>(?:\\d|zero|oh|one|two|three|four|five|six|seven|eight|nine|star|pound|hash|asterisk)(?:[ ,]*(?:\\d|zero|oh|one|two|three|four|five|six|seven|eight|nine|star|pound|hash|asterisk))*)(?: key| button)?(?: for .*)?$"
+      ],
+      "action": "hands",
+      "params": {
+        "tool": "press_keys",
+        "args": {
+          "keys": "{input}"
+        }
+      }
+    },
+    {
+      "id": "screenshot",
+      "name": "Screenshot",
+      "description": "Take a screenshot.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "\\b(?:take|grab|capture) a screen ?shot\\b",
+        "^screen ?shot$"
+      ],
+      "action": "hands",
+      "params": {
+        "tool": "phone_button",
+        "args": {
+          "button": "screenshot"
+        }
+      }
+    },
+    {
+      "id": "lock_phone",
+      "name": "Lock phone",
+      "description": "Lock my phone.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:please )?lock (?:my |the )?(?:phone|screen)$"
+      ],
+      "action": "hands",
+      "params": {
+        "tool": "phone_button",
+        "args": {
+          "button": "lock"
+        }
+      }
+    },
+    {
+      "id": "go_back",
+      "name": "Go back",
+      "description": "Press the back button.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:press |hit |tap )?(?:the )?back button$",
+        "^go back a (?:screen|page)$"
+      ],
+      "action": "hands",
+      "params": {
+        "tool": "phone_button",
+        "args": {
+          "button": "back"
+        }
+      }
+    },
+    {
+      "id": "go_home",
+      "name": "Home screen",
+      "description": "Go home.",
+      "category": "Phone",
+      "tier": "less_common",
+      "patterns": [
+        "^(?:go (?:to the )?)?home(?: screen)?$"
+      ],
+      "action": "hands",
+      "params": {
+        "tool": "phone_button",
+        "args": {
+          "button": "home"
+        }
+      }
+    },
+    {
       "id": "coming_soon",
       "name": "Not yet",
       "description": "Take a screenshot.",
       "category": "Phone",
       "tier": "rare",
       "patterns": [
-        "\\b(take a |grab a )?screen ?shot\\b",
-        "\\block (my |the )?(phone|screen)\\b",
         "\\b(read|check)( me)? (my )?(texts|messages|notifications)\\b",
         "\\b(reply|respond) to\\b",
         "\\bscreen ?record(ing)?\\b",
