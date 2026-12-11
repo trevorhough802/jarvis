@@ -33,7 +33,7 @@ class LearnRulesTest {
     @Test fun learnedSkillCapturesInput() {
         val s = LearnedSkill("coffee", "Coffee", "where can i get coffee in denver",
             listOf(Regex("^where can i get coffee in (?<q>.+)$", RegexOption.IGNORE_CASE)), "show_map", args)
-        assertEquals("boston", s.matchInput("Where can I get coffee in Boston"))
+        assertEquals("Boston", s.matchInput("Where can I get coffee in Boston"))
         assertNull(s.matchInput("play jazz"))
         val back = LearnedSkill.fromJson(s.toJson())
         assertEquals("show_map", back.tool)
