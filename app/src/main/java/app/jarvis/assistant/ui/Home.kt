@@ -51,6 +51,8 @@ fun Home(
     phase: Phase, running: Boolean, state: String, partial: String, heard: String, reply: String,
     voice: Float, wordAt: Long, wordsSupported: Boolean, alert: String,
     onPower: () -> Unit, onTalk: () -> Unit, onSystems: () -> Unit,
+    textMode: Boolean = false, screenOn: Boolean = false,
+    onCamera: () -> Unit = {}, onScreen: () -> Unit = {}, onChat: () -> Unit = {},
 ) {
     val accent by animateColorAsState(Hud.color(phase), tween(500), label = "accent")
     Column(
@@ -105,8 +107,15 @@ fun Home(
             }
         }
 
+        // Eyes and chat
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SmallButton("◉ CAMERA", Hud.Cyan, Modifier.weight(1f), onCamera)
+            SmallButton(if (screenOn) "■ STOP SCREEN" else "▣ SCREEN", if (screenOn) Hud.Amber else Hud.Cyan, Modifier.weight(1f), onScreen)
+            SmallButton(if (textMode) "💬 TEXT" else "💬 CHAT", if (textMode) Hud.Amber else Hud.Cyan, Modifier.weight(1f), onChat)
+        }
+
         // Buttons
-        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HudButton(if (running) "POWER OFF" else "POWER ON", if (running) Hud.Dim else Hud.Cyan, Modifier.weight(1f), onPower)
             HudButton("TALK", Hud.Cyan, Modifier.weight(1f), onTalk, enabled = running)
         }
@@ -148,6 +157,17 @@ private fun HudButton(label: String, color: Color, modifier: Modifier, onClick: 
         border = BorderStroke(1.dp, color.copy(alpha = if (enabled) 0.8f else 0.25f)),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.08f), contentColor = color),
     ) { Text(label, fontFamily = Mono, letterSpacing = 3.sp, fontSize = 14.sp) }
+}
+
+@Composable
+private fun SmallButton(label: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick, modifier = modifier.height(42.dp),
+        shape = RoundedCornerShape(4.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.5f)),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = color.copy(alpha = 0.05f), contentColor = color),
+    ) { Text(label, fontFamily = Mono, letterSpacing = 1.sp, fontSize = 11.sp, maxLines = 1) }
 }
 
 /** A thin panel with bright corner brackets, like a heads-up display. */

@@ -33,6 +33,7 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import app.jarvis.assistant.vision.Eyes
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -225,6 +226,8 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
                 jsonArg(a, "extras")?.let { ex -> ex.keys().forEach { k -> i.putExtra(k, ex.get(k).toString()) } }
                 launch(i); "Opened."
             }
+            "look" -> Eyes.look(context, a.optString("question").ifBlank { command }, a.optString("prefer").ifBlank { null })
+                ?: "Camera and screen sharing are both off. Tell the user to open camera mode or share the screen."
             "web_search" -> {
                 val q = a.optString("query").ifBlank { command }
                 if (!phone.online()) return offlineNote()

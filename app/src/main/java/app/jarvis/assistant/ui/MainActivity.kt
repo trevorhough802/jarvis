@@ -63,6 +63,9 @@ import app.jarvis.assistant.ai.KeyKind
 import app.jarvis.assistant.ai.OpenRouterLogin
 import app.jarvis.assistant.brain.LearnedStore
 import app.jarvis.assistant.brain.SkillRegistry
+import app.jarvis.assistant.chat.Conversation
+import app.jarvis.assistant.vision.Eyes
+import app.jarvis.assistant.vision.ScreenService
 import app.jarvis.assistant.overlay.Bubble
 import app.jarvis.assistant.speech.Recognizers
 import app.jarvis.assistant.update.Updater
@@ -71,10 +74,12 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var resumeTick by mutableIntStateOf(0)
+    private var openChat by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.getBooleanExtra("autostart", false) == true) ListenerService.tryStart(this)
+        if (intent?.getStringExtra(Conversation.EXTRA_OPEN) == "chat") openChat = true
         handleTalk(intent)
         setContent {
             MaterialTheme(
@@ -90,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getStringExtra(Conversation.EXTRA_OPEN) == "chat") openChat = true
         if (intent.getBooleanExtra("autostart", false)) ListenerService.tryStart(this)
         handleTalk(intent)
     }
@@ -147,10 +153,14 @@ class MainActivity : ComponentActivity() {
         var lastWakeBy by remember { mutableStateOf("") }
         var aiProblem by remember { mutableStateOf("") }
         var updateStatus by remember { mutableStateOf(Updater.lastStatus) }
+        var sharing by remember { mutableStateOf(false) }
+        var textMode by remember { mutableStateOf(false) }
 
         LaunchedEffect(Unit) {
             while (true) {
                 running = ListenerService.isRunning
+                sharing = ScreenService.sharing
+                textMode = Conversation.textMode(ctx)
                 heard = ListenerService.lastHeard
                 reply = ListenerService.lastReply
                 updateStatus = Updater.lastStatus
@@ -189,6 +199,12 @@ class MainActivity : ComponentActivity() {
         }
 
         BackHandler(enabled = showSystems) { showSystems = false }
+        BackHandler(enabled = openChat) { openChat = false }
+
+        if (openChat) {
+            ChatScreen(phase) { openChat = false }
+            return
+        }
 
         if (!showSystems) {
             val needsSetup = remember(tick) { setupItems { }.any { !it.second } }
@@ -202,6 +218,11 @@ class MainActivity : ComponentActivity() {
                     else -> ""
                 },
                 onPower = togglePower, onTalk = talkNow, onSystems = { showSystems = true },
+                textMode = textMode,
+                screenOn = sharing,
+                onCamera = { Eyes.openCamera(ctx, null) },
+                onScreen = { if (ScreenService.sharing) ScreenService.stop(ctx) else Eyes.startScreenShare(ctx) },
+                onChat = { openChat = true },
             )
             return
         }
@@ -265,6 +286,9 @@ class MainActivity : ComponentActivity() {
 
             // ---- AI
             AiSettings()
+
+            // ---- Voice, text mode, camera mode
+            VoiceCard()
 
             // ---- Sensitivity
             Card(Modifier.fillMaxWidth()) {

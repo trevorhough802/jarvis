@@ -29,6 +29,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.jarvis.assistant.brain.Brain
+import app.jarvis.assistant.chat.Conversation
 import app.jarvis.assistant.speech.AudioFeed
 import app.jarvis.assistant.speech.CommandListener
 import app.jarvis.assistant.speech.Speaker
@@ -66,6 +67,7 @@ class ListenerService : Service() {
     private var push: PushListener? = null
     private var tone: ToneGenerator? = null
     private var commandWatchdog: Runnable? = null
+    private var asideToken = 0                       // bumps when a newer command or remark replaces the current one
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -266,6 +268,7 @@ class ListenerService : Service() {
 
     /** Wake word heard: chime, listen for the command, act, answer out loud, then go back to listening. */
     private fun onWake(fromWakeWord: Boolean) {
+        asideToken++
         detecting = false
         val pm = getSystemService(PowerManager::class.java)
         val wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jarvis:command").apply { acquire(60_000) }
@@ -348,8 +351,9 @@ class ListenerService : Service() {
         lastHeard = text
         paused = false   // reopen our mic (if it was handed over) but keep wake detection off while busy
         setState("Thinking...", Status.Phase.THINKING)
+        Conversation.add(this, true, text)
         scope.launch {
-            val reply = try { brain.handle(text) } catch (e: Exception) {
+            val reply = try { Conversation.process(this@ListenerService, text, brain) } catch (e: Exception) {
                 Log.e(TAG, "brain", e); Brain.Reply("Sorry, something went wrong.")
             }
             lastReply = reply.text
@@ -362,6 +366,54 @@ class ListenerService : Service() {
             }
         }
     }
+
+    /** A message typed in the chat: same brain, reply spoken unless text mode is on. */
+    fun handleTyped(text: String) = main.post {
+        commandWatchdog?.let { main.removeCallbacks(it) }; commandWatchdog = null
+        commands.cancel(); feed?.close(); feed = null
+        speaker.stop()
+        detecting = false
+        paused = false
+        lastHeard = text
+        setState("Thinking...", Status.Phase.THINKING)
+        val token = ++asideToken
+        scope.launch {
+            val reply = try { Conversation.process(this@ListenerService, text, brain) } catch (e: Exception) {
+                Log.e(TAG, "brain", e); Brain.Reply("Sorry, something went wrong.")
+            }
+            if (token != asideToken) return@launch
+            lastReply = reply.text
+            if (reply.text.isBlank()) { idleAfterAside(token); return@launch }
+            speakAside(reply.text, token)
+        }
+    }
+
+    /**
+     * Say something outside a normal command (camera descriptions, screen share news, typed replies).
+     * If a spoken command is in progress, it's only written to the chat so it doesn't talk over you.
+     */
+    fun say(text: String) = main.post {
+        if (Status.phase == Status.Phase.LISTENING || Status.phase == Status.Phase.THINKING) {
+            Conversation.add(this, false, text); return@post
+        }
+        lastReply = text
+        speakAside(text, ++asideToken)
+    }
+
+    private fun speakAside(text: String, token: Int) {
+        detecting = false
+        setState("Speaking...", Status.Phase.SPEAKING)
+        speaker.speak(text) { main.post { idleAfterAside(token) } }
+    }
+
+    private fun idleAfterAside(token: Int) {
+        if (token != asideToken || Status.phase == Status.Phase.LISTENING) return
+        detecting = true
+        setState("Listening for \"Jarvis\"", Status.Phase.IDLE)
+    }
+
+    /** Text mode was switched on: stop talking now. */
+    fun stopSpeaking() = main.post { speaker.stop(); if (Status.phase == Status.Phase.SPEAKING) idleAfterAside(asideToken) }
 
     private fun resume(wl: PowerManager.WakeLock) {
         commandWatchdog?.let { main.removeCallbacks(it) }; commandWatchdog = null

@@ -84,6 +84,13 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
     implementation(files("libs/sherpa-onnx-$sherpaVersion.aar"))
+    // Camera mode
+    implementation("androidx.camera:camera-core:1.4.2")
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
+    // Unpacks Jarvis's offline voice (a .tar.bz2 download) on the phone
+    implementation("org.apache.commons:commons-compress:1.27.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // real org.json so unit tests can read the skills file
 }

@@ -50,6 +50,8 @@ object Agent {
             schema(s("action", "Intent action, e.g. android.settings.WIFI_SETTINGS"), s("data", "Optional data URI"),
                 s("type", "Optional MIME type"), s("package", "Optional package to target"),
                 s("extras", "Optional extras as a JSON object string, e.g. {\"android.intent.extra.TEXT\":\"hi\"}"), required = listOf("action"))),
+        ToolSpec("look", "See through the camera or the shared screen and answer a question about it.",
+            schema(s("question", "What to look for"), s("prefer", "camera or screen, optional"), required = listOf("question"))),
         ToolSpec("web_search", "Search the internet for current information (news, prices, hours, reviews, scores). Returns a text summary.",
             schema(s("query", "Search query"), required = listOf("query"))),
         ToolSpec("remember_fact", "Save a lasting fact about Trevor or his preferences (e.g. 'Mom's number is the one saved as Mother').",
