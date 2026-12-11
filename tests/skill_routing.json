@@ -927,14 +927,6 @@
   "skill": "gallery"
  },
  {
-  "say": "take a screenshot",
-  "skill": "coming_soon"
- },
- {
-  "say": "lock my phone",
-  "skill": "coming_soon"
- },
- {
   "say": "read my texts",
   "skill": "coming_soon"
  },
@@ -1425,5 +1417,61 @@
  {
   "say": "what's the meaning of life",
   "skill": null
+ },
+ {
+  "say": "hang up",
+  "skill": "hang_up"
+ },
+ {
+  "say": "Jarvis, end the call",
+  "skill": "hang_up"
+ },
+ {
+  "say": "answer the phone",
+  "skill": "answer_call"
+ },
+ {
+  "say": "pick up",
+  "skill": "answer_call"
+ },
+ {
+  "say": "call Mom please",
+  "skill": "call_contact",
+  "query": "mom"
+ },
+ {
+  "say": "pull up Tokyo on google maps",
+  "skill": "show_map",
+  "query": "tokyo"
+ },
+ {
+  "say": "press 1 for English",
+  "skill": "press_keys",
+  "query": "1"
+ },
+ {
+  "say": "Jarvis press one",
+  "skill": "press_keys",
+  "query": "one"
+ },
+ {
+  "say": "hit pound",
+  "skill": "press_keys"
+ },
+ {
+  "say": "take a screenshot",
+  "skill": "screenshot"
+ },
+ {
+  "say": "lock my phone",
+  "skill": "lock_phone"
+ },
+ {
+  "say": "press the back button",
+  "skill": "go_back"
+ },
+ {
+  "say": "go home",
+  "skill": "go_home"
  }
 ]
