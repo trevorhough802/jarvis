@@ -160,4 +160,24 @@ object Parsers {
         if (d.length != 10) return d.toCharArray().joinToString(" ")
         return listOf(d.substring(0, 3), d.substring(3, 6), d.substring(6)).joinToString(", ") { it.toCharArray().joinToString(" ") }
     }
+
+    private val keyWords = mapOf(
+        "zero" to "0", "oh" to "0", "one" to "1", "two" to "2", "to" to "2", "too" to "2", "three" to "3", "four" to "4",
+        "for" to "4", "five" to "5", "six" to "6", "seven" to "7", "eight" to "8", "nine" to "9",
+        "star" to "*", "asterisk" to "*", "pound" to "#", "hash" to "#", "hashtag" to "#", "number sign" to "#",
+    )
+
+    /** "press one for english" -> "1"; "1 2 3 pound" -> "123#". Only the keys part, stops at "for <word>". */
+    fun keypadKeys(text: String): String {
+        val t = text.lowercase().replace("number sign", "pound").replace(Regex("\\bfor (english|spanish|billing|support|.*)$"), "")
+        val out = StringBuilder()
+        for (w in t.split(Regex("[\\s,]+"))) {
+            when {
+                w.isEmpty() -> {}
+                w.all { it.isDigit() || it == '*' || it == '#' } -> out.append(w)
+                keyWords.containsKey(w) -> out.append(keyWords[w])
+            }
+        }
+        return out.toString()
+    }
 }

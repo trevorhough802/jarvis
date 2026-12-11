@@ -55,4 +55,12 @@ class LearnRulesTest {
         assertTrue(Parsers.isNo("no wait"))
         assertEquals("5 5 5, 1 2 3, 4 5 6 7", Parsers.spokenNumber("(555) 123-4567"))
     }
+
+    @Test fun keypad() {
+        assertEquals("1", Parsers.keypadKeys("1"))
+        assertEquals("1", Parsers.keypadKeys("one"))
+        assertEquals("1", Parsers.keypadKeys("one for english"))
+        assertEquals("123#", Parsers.keypadKeys("1 2 3 pound"))
+        assertEquals("0", Parsers.keypadKeys("zero"))
+    }
 }

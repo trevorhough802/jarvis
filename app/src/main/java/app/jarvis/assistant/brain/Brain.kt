@@ -21,7 +21,12 @@ import android.util.Log
 import app.jarvis.assistant.BuildConfig
 import app.jarvis.assistant.Prefs
 import app.jarvis.assistant.ai.AiClient
+import app.jarvis.assistant.hands.HandsService
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -167,7 +172,22 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
                 phone.showMap(q, a.optBoolean("directions"))
                 if (a.optBoolean("directions")) "Starting directions to $q." else "Google Maps is showing $q."
             }
-            "call" -> call(a.optString("who"))
+            "call" -> {
+                val keys = a.optString("then_press").filter { it.isDigit() || it == '*' || it == '#' }
+                val r = call(a.optString("who"), keys, a.optInt("wait_seconds", 8))
+                if (keys.isNotEmpty() && hands() == null) "$r (I can't press keys until Jarvis Hands is switched on.)" else r
+            }
+            "press_keys" -> {
+                val h = hands() ?: return handsOff()
+                val keys = Parsers.keypadKeys(a.optString("keys")).ifBlank { return "Which keys?" }
+                val n = h.pressKeys(keys)
+                if (n > 0) "Pressed ${keys.toCharArray().joinToString(" ")}." else "I couldn't find the keypad on screen."
+            }
+            "read_screen" -> (hands() ?: return handsOff()).describeScreen()
+            "tap" -> (hands() ?: return handsOff()).tap(a.optString("target"))
+            "type_text" -> (hands() ?: return handsOff()).type(a.optString("text"), a.optBoolean("submit"))
+            "scroll" -> (hands() ?: return handsOff()).scroll(!a.optString("direction").startsWith("up", true))
+            "phone_button" -> (hands() ?: return handsOff()).button(a.optString("button"))
             "hang_up" -> when {
                 !phone.granted(Manifest.permission.ANSWER_PHONE_CALLS) -> needPermission("manage calls")
                 phone.hangUp() -> "Call ended."
@@ -237,6 +257,14 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
     private fun jsonArg(a: JSONObject, key: String): JSONObject? =
         a.optJSONObject(key) ?: a.optString(key).takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() }
 
+    private fun hands() = HandsService.instance
+
+    /** Jarvis Hands (the accessibility service) is off: open the screen where Trevor switches it on. */
+    private fun handsOff(): String {
+        try { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
+        return "I need Jarvis Hands switched on for that, sir. In the screen I opened, tap Installed apps, then Jarvis Hands, and turn it on."
+    }
+
     private fun offlineNote() = "Offline: this needs the internet. Tell the user it will be done once back online."
 
     private fun needPermission(what: String): String {
@@ -257,25 +285,32 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
     }
 
     /** "who" is a number or a contact name. Saved contacts with a clear name match are called right away. */
-    private fun call(who: String): String {
+    private fun call(who: String, thenPress: String = "", waitSeconds: Int = 8): String {
+        val place: (String) -> Unit = { number ->
+            phone.placeCall(number)
+            if (thenPress.isNotEmpty()) background.launch {
+                delay(waitSeconds.coerceIn(2, 60) * 1000L)
+                hands()?.pressKeys(thenPress)
+            }
+        }
         val w = who.trim().ifBlank { return "Who should I call?" }
         val digits = w.filter { it.isDigit() }
         if (digits.length >= 3 && digits.length >= w.count { it.isLetter() }) {
             val ask = !phone.isKnown(w)
             if (ask && !queued) {
-                pending = Pending("Call $w?") { phone.placeCall(w); "Calling $w." }
+                pending = Pending("Call $w?") { place(w); "Calling $w." }
                 return "Confirmation needed. Ask: Call ${Parsers.spokenNumber(w)}?"
             }
-            phone.placeCall(w); return "Calling ${Parsers.spokenNumber(w)}."
+            place(w); return "Calling ${Parsers.spokenNumber(w)}."
         }
         if (!phone.granted(Manifest.permission.READ_CONTACTS)) return needPermission("read your contacts")
         val c = phone.findContact(w) ?: return "I couldn't find $w in your contacts."
         if (!phone.granted(Manifest.permission.CALL_PHONE)) return needPermission("make calls")
         if (c.score < 0.9 && !phone.isKnown(c.number)) {
-            pending = Pending("Call ${c.name}?") { phone.placeCall(c.number); "Calling ${c.name}." }
+            pending = Pending("Call ${c.name}?") { place(c.number); "Calling ${c.name}." }
             return "Confirmation needed. Ask: Did you mean ${c.name}? Shall I call?"
         }
-        phone.placeCall(c.number)
+        place(c.number)
         return "Calling ${c.name}."
     }
 
@@ -359,6 +394,7 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
         "hang_up" -> Reply(runTool("hang_up", JSONObject(), text))
         "answer_call" -> Reply(runTool("answer_call", JSONObject(), text))
         "show_map" -> Reply(runTool("show_map", JSONObject().put("query", query), text))
+        "hands" -> Reply(runTool(skill.params.optString("tool"), fillArgs(skill.params.optJSONObject("args") ?: JSONObject(), text, query), text))
         else -> Reply(ai.ask(text).text) // unknown action from a newer skills file: let the AI handle it
     }
 
@@ -585,13 +621,16 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
     }
 
     companion object {
+        /** For work that outlives one command, like pressing keys a few seconds into a call. */
+        private val background = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
         /** Commands that never need the AI: they run instantly on the phone even when online. */
         val DEFAULT_FAST = setOf(
             "stop", "time", "date", "alarm", "timer", "pomodoro", "break_timer", "tea_timer", "egg_timer", "nap_timer",
             "plank_timer", "show_alarms", "show_timers", "snooze", "media_pause", "media_resume", "media_next", "media_previous",
             "flashlight", "volume", "battery", "status_report", "dnd_on", "dnd_off", "ringer_on", "silent", "vibrate",
             "coin", "dice", "random_number", "open_app", "switch_model", "camera", "selfie", "call_number", "call_contact",
-            "hang_up", "answer_call", "wifi", "bluetooth", "settings", "whats_new",
+            "hang_up", "answer_call", "press_keys", "screenshot", "lock_phone", "go_back", "go_home", "wifi", "bluetooth", "settings", "whats_new",
         )
     }
 }

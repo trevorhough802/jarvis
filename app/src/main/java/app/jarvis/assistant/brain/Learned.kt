@@ -52,7 +52,7 @@ object LearnRules {
     /** Tools a learned skill may use. Learning tools themselves are excluded so skills can't rewrite skills. */
     val LEARNABLE = setOf(
         "run_skill", "open_app", "show_map", "call", "hang_up", "answer_call", "send_text", "set_alarm",
-        "set_timer", "open_url", "android_intent", "web_search", "ask_ai", "say", "press_keys",
+        "set_timer", "open_url", "android_intent", "web_search", "ask_ai", "say", "press_keys", "phone_button", "tap",
     )
 
     /** Short replies that must never be captured by a learned skill. */

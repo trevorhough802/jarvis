@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hands_description">Lets Jarvis use your phone for you when you ask: press keys during a call (like "press 1 for English"), tap buttons, type, scroll, go back or home, take screenshots and lock the screen. Jarvis only reads the screen while carrying out a command you gave.</string>
+</resources>

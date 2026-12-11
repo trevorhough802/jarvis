@@ -26,8 +26,18 @@ object Agent {
         ToolSpec("open_app", "Open an installed app by its name.", schema(s("name", "App name, e.g. Spotify"), required = listOf("name"))),
         ToolSpec("show_map", "Open Google Maps showing a place or a search, e.g. 'Indonesia' or 'best restaurants in Shanghai'. Set directions=true to start navigation there.",
             schema(s("query", "Place or Google Maps search"), Triple("directions", "boolean", "Start turn-by-turn directions"), required = listOf("query"))),
-        ToolSpec("call", "Place a phone call to a contact name or a phone number.",
-            schema(s("who", "Contact name as spoken (e.g. 'Mom') or a phone number"), required = listOf("who"))),
+        ToolSpec("call", "Place a phone call to a contact name or a phone number. Optionally press keypad keys after it connects (menus like 'press 1 for English').",
+            schema(s("who", "Contact name as spoken (e.g. 'Mom') or a phone number"),
+                s("then_press", "Optional keys to press after the call connects, e.g. '1' or '1#'"),
+                Triple("wait_seconds", "integer", "Seconds to wait before pressing (default 8)"), required = listOf("who"))),
+        ToolSpec("press_keys", "Press keypad keys during the current call, e.g. '1' for 'press 1 for English'.",
+            schema(s("keys", "Digits, * or #"), required = listOf("keys"))),
+        ToolSpec("read_screen", "Read what's on the phone screen right now (texts and tappable buttons). Use it before tap/type to operate any app.", schema()),
+        ToolSpec("tap", "Tap a button or item on screen by its words (from read_screen).", schema(s("target", "Words on the item"), required = listOf("target"))),
+        ToolSpec("type_text", "Type into the text field on screen.", schema(s("text", "Text to type"), Triple("submit", "boolean", "Press enter/search after"), required = listOf("text"))),
+        ToolSpec("scroll", "Scroll the screen.", schema(s("direction", "down or up"), required = listOf("direction"))),
+        ToolSpec("phone_button", "Use a system button: back, home, recents, notifications, quick_settings, lock, screenshot, power_menu, split_screen.",
+            schema(s("button", "Button name"), required = listOf("button"))),
         ToolSpec("hang_up", "End the current phone call.", schema()),
         ToolSpec("answer_call", "Answer the ringing phone call.", schema()),
         ToolSpec("send_text", "Send an SMS text message to a contact name or number. Jarvis reads it back for confirmation first.",
@@ -49,7 +59,7 @@ object Agent {
             "Teach Jarvis a new skill so the same kind of command runs instantly, on the phone, without AI (also offline). " +
                 "patterns: Java regexes matched case-insensitively against the spoken command (lowercase, no wake word, no final punctuation). " +
                 "Cover several phrasings, anchor with ^ and \$ where sensible, and capture the changing part in a named group (?<q>...). " +
-                "tool: one of run_skill, open_app, show_map, call, hang_up, answer_call, send_text, set_alarm, set_timer, open_url, android_intent, web_search, ask_ai, say. " +
+                "tool: one of run_skill, open_app, show_map, call, hang_up, answer_call, send_text, set_alarm, set_timer, open_url, android_intent, web_search, ask_ai, say, press_keys, phone_button, tap. " +
                 "args: that tool's arguments; use {input} where the captured part goes. ask_ai takes {prompt}, say takes {text}.",
             schema(s("name", "Short skill name"), Triple("patterns", "array", "Regex patterns"), s("tool", "Tool to run"),
                 s("args", "The tool's arguments as a JSON object string, e.g. {\"query\":\"{input}\"}"), required = listOf("name", "patterns", "tool", "args"))),
@@ -66,6 +76,8 @@ object Agent {
             - Prefer run_skill when a built-in skill fits. For anything else an app can do, use android_intent or open_url. If something truly can't be done with these tools, say so plainly in one sentence.
             - Learning: when you had to work out how to handle a request that will likely be asked again (a new app action, a settings page, a routine), call learn_skill afterwards so it runs instantly next time. Don't learn one-off questions, chit-chat, or things a built-in skill already covers. If learn_skill reports a problem, fix it and try once more.
             - If a tool result says to ask the user to confirm, ask exactly that question and nothing else.
+            - To do something inside another app: open it, then read_screen, tap, type_text and scroll step by step, reading the screen again after each change. Stop and ask before buying, paying, deleting or posting anything.
+            - "Press 1" or similar during a call: use press_keys. If asked to call somewhere and pick a menu option, use call with then_press.
             - Never claim something happened unless a tool result says it did.
             - Your reply is spoken aloud: plain sentences, no markdown, lists or URLs.
             """.trimIndent()

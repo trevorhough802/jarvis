@@ -308,6 +308,12 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun key(tick: Int, content: @Composable () -> Unit) = androidx.compose.runtime.key(tick) { content() }
 
+    /** The accessibility service is switched on in Settings. */
+    private fun handsOn(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
+        return enabled.contains("$packageName/") && enabled.contains("HandsService")
+    }
+
     private val phonePerms = arrayOf(Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.READ_PHONE_STATE)
 
     /** Everything Jarvis needs permission for: label, done?, and how to fix it. */
@@ -322,6 +328,9 @@ class MainActivity : ComponentActivity() {
             Triple("Calls (place, answer and hang up)", phonePerms.all { granted(it) }) { onPerms(phonePerms) },
             Triple("Contacts (call and text by name)", granted(Manifest.permission.READ_CONTACTS)) { onPerms(arrayOf(Manifest.permission.READ_CONTACTS)) },
             Triple("Send texts", granted(Manifest.permission.SEND_SMS)) { onPerms(arrayOf(Manifest.permission.SEND_SMS)) },
+            Triple("Jarvis Hands (press keys in calls, use other apps)", handsOn()) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
             Triple("Never put Jarvis to sleep", pm.isIgnoringBatteryOptimizations(packageName)) {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             },
@@ -348,6 +357,8 @@ class MainActivity : ComponentActivity() {
                         if (!ok) TextButton(onClick = fix) { Text("Allow") }
                     }
                 }
+                Text("Jarvis Hands greyed out? Open Settings > Apps > Jarvis, tap ⋮ (top right) > Allow restricted settings, then try again.",
+                    color = Color.Gray, fontSize = 13.sp)
                 Text("Samsung: also go to Settings > Battery > Background usage limits > Never sleeping apps, and add Jarvis.",
                     color = Color.Gray, fontSize = 13.sp)
             }
