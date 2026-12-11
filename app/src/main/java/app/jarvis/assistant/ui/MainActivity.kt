@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +53,9 @@ import androidx.core.content.ContextCompat
 import app.jarvis.assistant.BuildConfig
 import app.jarvis.assistant.ListenerService
 import app.jarvis.assistant.Prefs
+import app.jarvis.assistant.Status
+import app.jarvis.assistant.ai.AiClient
+import app.jarvis.assistant.ai.KeyKind
 import app.jarvis.assistant.ai.OpenRouterLogin
 import app.jarvis.assistant.brain.SkillRegistry
 import app.jarvis.assistant.update.Updater
@@ -85,6 +89,15 @@ class MainActivity : ComponentActivity() {
         var heard by remember { mutableStateOf("") }
         var reply by remember { mutableStateOf("") }
         var score by remember { mutableStateOf(0f) }
+        var state by remember { mutableStateOf("") }
+        var problem by remember { mutableStateOf("") }
+        var mic by remember { mutableStateOf(0f) }
+        var best by remember { mutableStateOf(FloatArray(0)) }
+        var detectors by remember { mutableStateOf(listOf<String>()) }
+        var engineErrors by remember { mutableStateOf(mapOf<String, String>()) }
+        var lastWakeAt by remember { mutableStateOf(0L) }
+        var lastWakeBy by remember { mutableStateOf("") }
+        var aiProblem by remember { mutableStateOf("") }
         var updateStatus by remember { mutableStateOf(Updater.lastStatus) }
 
         LaunchedEffect(Unit) {
@@ -94,7 +107,16 @@ class MainActivity : ComponentActivity() {
                 reply = ListenerService.lastReply
                 score = ListenerService.lastScore
                 updateStatus = Updater.lastStatus
-                delay(500)
+                state = Status.state
+                problem = Status.problem
+                mic = Status.micLevel
+                best = Status.recentBest
+                detectors = Status.detectors
+                engineErrors = HashMap(Status.engineErrors)
+                lastWakeAt = Status.lastWakeAt
+                lastWakeBy = Status.lastWakeBy
+                aiProblem = AiClient.lastProblem
+                delay(150)
             }
         }
 
@@ -112,7 +134,7 @@ class MainActivity : ComponentActivity() {
             // ---- Status
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (running) "Listening for \"Jarvis\"" else "Jarvis is off", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (running) state else "Jarvis is off", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             if (running) {
@@ -124,11 +146,36 @@ class MainActivity : ComponentActivity() {
                         }) { Text(if (running) "Turn off" else "Turn on") }
                         if (running) OutlinedButton(onClick = {
                             startService(Intent(ctx, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
-                        }) { Text("Talk now") }
+                        }) { Text("Talk now (skip wake word)") }
                     }
-                    if (running) Text("Wake word meter: ${"%.2f".format(score)}", color = Color.Gray, fontSize = 13.sp)
+                    if (problem.isNotBlank()) Text(problem, color = Color(0xFFF87171), fontSize = 14.sp)
+                    if (running) {
+                        Text("Microphone", fontSize = 13.sp, color = Color.Gray)
+                        LinearProgressIndicator(progress = { mic }, modifier = Modifier.fillMaxWidth().height(8.dp))
+                        Text("Should jump when you talk. If it stays flat, Jarvis can't hear you.", fontSize = 12.sp, color = Color.Gray)
+                        Text("Wake word detectors (best in the last 3 seconds)", fontSize = 13.sp, color = Color.Gray,
+                            modifier = Modifier.padding(top = 6.dp))
+                        detectors.forEachIndexed { i, name ->
+                            val isKeyword = name == ListenerService.KEYWORD_LABEL
+                            val v = if (isKeyword) best.lastOrNull() ?: 0f else best.getOrNull(i) ?: 0f
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(name, fontSize = 13.sp, modifier = Modifier.width(150.dp))
+                                if (isKeyword) Text(if (v > 0f) "heard \"Jarvis\"" else "waiting", fontSize = 13.sp,
+                                    color = if (v > 0f) Color(0xFF4ADE80) else Color.Gray)
+                                else LinearProgressIndicator(progress = { v }, modifier = Modifier.weight(1f).height(8.dp))
+                            }
+                        }
+                        engineErrors.forEach { (k, v) -> Text("$k failed to start: $v", color = Color(0xFFF87171), fontSize = 12.sp) }
+                        Text(
+                            if (lastWakeAt == 0L) "Hasn't woken up yet. Say \"Jarvis\" and watch the bars."
+                            else "Last woke at " + java.text.SimpleDateFormat("h:mm:ss a", java.util.Locale.US).format(java.util.Date(lastWakeAt)) +
+                                " (by $lastWakeBy)",
+                            fontSize = 13.sp
+                        )
+                    }
                     if (heard.isNotBlank()) Text("You: $heard")
                     if (reply.isNotBlank()) Text("Jarvis: $reply", color = MaterialTheme.colorScheme.primary)
+                    if (aiProblem.isNotBlank()) Text("AI problem: $aiProblem", color = Color(0xFFF87171), fontSize = 13.sp)
                 }
             }
 
@@ -229,6 +276,8 @@ class MainActivity : ComponentActivity() {
         var editing by remember { mutableStateOf(selected) }
         var keyText by remember { mutableStateOf(Prefs.apiKey(ctx, editing)) }
         var saved by remember { mutableStateOf(false) }
+        var saveMsg by remember { mutableStateOf("") }
+        val aiScope = rememberCoroutineScope()
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("AI brain", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
@@ -275,7 +324,16 @@ class MainActivity : ComponentActivity() {
                     singleLine = true, modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { Prefs.setApiKey(ctx, editing, keyText); saved = true }) { Text("Save key") }
+                    Button(onClick = {
+                        // Put the key under the AI it actually belongs to, and switch to that AI.
+                        val target = KeyKind.detect(keyText) ?: editing
+                        Prefs.setApiKey(ctx, target, keyText)
+                        if (target != editing) {
+                            selected = target; Prefs.setSelectedProvider(ctx, target); editing = target
+                            saveMsg = "Saved as a ${Prefs.PROVIDER_LABELS[target]} key and switched to it."
+                        } else saveMsg = "Saved"
+                        saved = true
+                    }) { Text("Save key") }
                     val link = mapOf(
                         "gemini" to "https://aistudio.google.com/apikey",
                         "groq" to "https://console.groq.com/keys",
@@ -284,8 +342,18 @@ class MainActivity : ComponentActivity() {
                         "openai" to "https://platform.openai.com/api-keys",
                     )[editing]
                     if (link != null) TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) { Text("Get a key") }
-                    if (saved) Text("Saved", color = Color(0xFF4ADE80))
                 }
+                if (saved) Text(saveMsg, color = Color(0xFF4ADE80), fontSize = 13.sp)
+                var testMsg by remember { mutableStateOf("") }
+                OutlinedButton(onClick = {
+                    testMsg = "Asking ${Prefs.PROVIDER_LABELS[Prefs.selectedProvider(ctx)]}..."
+                    aiScope.launch {
+                        val a = AiClient(ctx).ask("Reply with exactly: Jarvis online and ready.")
+                        testMsg = if (a.provider == "none") "Didn't work. ${AiClient.lastProblem}"
+                        else "Worked (${Prefs.PROVIDER_LABELS[a.provider]}): ${a.text}"
+                    }
+                }) { Text("Test AI") }
+                if (testMsg.isNotBlank()) Text(testMsg, fontSize = 13.sp)
             }
         }
     }

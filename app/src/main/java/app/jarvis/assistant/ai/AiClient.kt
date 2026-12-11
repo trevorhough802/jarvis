@@ -39,6 +39,7 @@ class AiClient(private val context: Context) {
         }.distinct().filter { Prefs.apiKey(context, it).isNotBlank() }
 
         if (order.isEmpty()) {
+            lastProblem = "No AI key saved yet."
             return@withContext Answer("I need an AI key before I can answer that, sir. Open the Jarvis app and add a free Gemini key.", "none")
         }
         val system = cfg.optString("system_prompt", "You are Jarvis, a concise voice assistant. Reply in 1-3 short spoken sentences.") +
@@ -55,16 +56,36 @@ class AiClient(private val context: Context) {
                     else -> continue
                 }.trim()
                 if (text.isNotEmpty()) {
+                    lastError = ""; lastProblem = ""; lastProvider = p
                     history.addLast(question to text)
                     while (history.size > 6) history.removeFirst()
                     return@withContext Answer(clean(text), p)
                 }
             } catch (e: Exception) {
                 lastError = e.message ?: e.toString()
+                lastProblem = "${Prefs.PROVIDER_LABELS[p] ?: p}: " + explain(lastError)
                 Log.w("Jarvis", "AI provider $p failed: $lastError")
             }
         }
         Answer("Sorry sir, I couldn't reach any of my AI models just now.", "none")
+    }
+
+    /** Turn an HTTP error into something a person can act on. */
+    private fun explain(err: String): String = when {
+        err.contains("HTTP 401") || err.contains("HTTP 403") -> "the key was rejected. Check it was copied fully."
+        err.contains("HTTP 400") && err.contains("credit", ignoreCase = true) -> "the account has no credit left."
+        err.contains("HTTP 402") -> "the account has no credit left."
+        err.contains("HTTP 404") -> "the model name wasn't found."
+        err.contains("HTTP 429") -> "too many requests or out of free quota. Try again in a minute."
+        err.contains("HTTP 5") -> "the service is having problems right now."
+        err.contains("Unable to resolve host") || err.contains("timeout", true) -> "no internet connection."
+        else -> err.take(160)
+    }
+
+    companion object {
+        /** Last AI failure in plain words (blank after a success), shown in the app. */
+        @Volatile var lastProblem = ""
+        @Volatile var lastProvider = ""
     }
 
     private fun model(p: String, def: String) =

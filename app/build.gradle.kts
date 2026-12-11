@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,6 +9,17 @@ plugins {
 val ciVersionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
 val updateRepo = "trevorhough802/jarvis"
 val pushTopic = "jarvis-b3115fd7a8eb894c26ec58e5"
+
+// Speech-trained keyword spotter (third wake word detector). The library is ~58 MB, so it is
+// downloaded at build time instead of being stored in the repo.
+val sherpaVersion = "1.13.0"
+val sherpaAar = file("libs/sherpa-onnx-$sherpaVersion.aar")
+if (!sherpaAar.exists()) {
+    sherpaAar.parentFile.mkdirs()
+    val url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-$sherpaVersion.aar"
+    logger.lifecycle("Downloading $url")
+    URI(url).toURL().openStream().use { input -> sherpaAar.outputStream().use { input.copyTo(it) } }
+}
 
 android {
     namespace = "app.jarvis.assistant"
@@ -18,6 +31,8 @@ android {
         targetSdk = 35
         versionCode = ciVersionCode
         versionName = "0.1.$ciVersionCode"
+        // 64-bit ARM only (all modern phones, including the S22 Ultra); keeps the download small.
+        ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         buildConfigField("String", "PUSH_TOPIC", "\"$pushTopic\"")
     }
@@ -51,6 +66,9 @@ android {
         buildConfig = true
     }
     androidResources { noCompress += "onnx" }
+    // onnxruntime-android and sherpa-onnx both ship libonnxruntime.so. The versions are pinned to
+    // the identical ORT build (1.24.3): the native libraries require that exact symbol version.
+    packaging { jniLibs { pickFirsts += "**/libonnxruntime.so" } }
     testOptions { unitTests.isReturnDefaultValues = true }
     sourceSets["main"].assets.srcDir("../remote")
 }
@@ -64,7 +82,8 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
+    implementation(files("libs/sherpa-onnx-$sherpaVersion.aar"))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // real org.json so unit tests can read the skills file
 }
