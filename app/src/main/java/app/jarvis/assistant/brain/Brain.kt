@@ -1,5 +1,6 @@
 package app.jarvis.assistant.brain
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
@@ -16,37 +17,328 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.net.Uri
 import android.provider.AlarmClock
+import android.util.Log
 import app.jarvis.assistant.BuildConfig
 import app.jarvis.assistant.Prefs
 import app.jarvis.assistant.ai.AiClient
+import app.jarvis.assistant.hands.HandsService
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/** Decides what a command means and carries it out. Simple commands never touch the AI. */
-class Brain(private val context: Context) {
-    data class Reply(val text: String, val followUp: Boolean = false)
+/**
+ * Decides what a command means and carries it out.
+ *
+ * Online, the AI is the brain: it picks phone tools, and teaches itself new skills. A few instant
+ * commands (time, timers, flashlight...) and every skill Jarvis has learned run straight on the
+ * phone, so they are fast and also work offline. Offline, anything that needs the internet is queued
+ * and finished in the background once the connection is back.
+ */
+class Brain(private val context: Context, private val queued: Boolean = false) {
+    data class Reply(val text: String, val followUp: Boolean = false, val miss: Boolean = false)
 
     private val ai = AiClient(context)
+    private val phone = Phone(context)
+    private val learned = LearnedStore(context)
     private var torchOn = false
+
+    /** An action waiting for a spoken yes ("Send 'running late' to Sarah?"). */
+    private class Pending(val question: String, val action: () -> String)
+    private var pending: Pending? = null
+    private var lastCommand = ""
 
     suspend fun handle(raw: String): Reply {
         val text = Parsers.clean(raw)
         if (text.isEmpty()) return Reply("Yes, sir?", followUp = true)
-        val (skill, query) = SkillRegistry.route(text) ?: return Reply(ai.ask(text).text)
-        return try {
-            run(skill, text, query)
-        } catch (e: ActivityNotFoundException) {
-            Reply("I couldn't find an app on this phone that can do that, sir.")
-        } catch (e: Exception) {
-            Reply("Sorry sir, the ${skill.name} skill ran into a problem.")
+        pending?.let { p ->
+            pending = null
+            when {
+                Parsers.isYes(text) -> return safely("that") { Reply(p.action()) }
+                Parsers.isNo(text) -> return Reply("Cancelled, sir.")
+            }
         }
+        lastCommand = text
+        val route = SkillRegistry.route(text)
+
+        // 1. Instant commands always run on the phone.
+        if (route != null && route.first.id in fastSkills()) {
+            val r = safely(route.first.name) { run(route.first, text, route.second) }
+            if (!r.miss) return r
+        }
+        // 2. Skills Jarvis taught himself.
+        learned.match(text)?.let { (skill, input) ->
+            if (LearnRules.needsInternet(skill.tool, skill.args) && !phone.online()) return queue(text)
+            learned.used(skill.id)
+            val r = safely(skill.name) {
+                val out = runTool(skill.tool, fillArgs(skill.args, text, input), text, fromLearned = true)
+                Reply(out.removePrefix("Confirmation needed. Ask: "), followUp = pending != null)
+            }
+            if (!r.miss) return r
+        }
+        val online = phone.online()
+        // 3. The AI brain.
+        if (online && ai.hasKey()) {
+            val hint = route?.let { "skill ${it.first.id} with input \"${it.second}\"" }
+            val answer = ai.agent(text, Agent.instructions(SkillRegistry.skills, learned.all(), facts(), hint), Agent.tools) { name, args ->
+                withContext(Dispatchers.Main) {
+                    try { runTool(name, args, text) } catch (e: Exception) { "Error: ${e.message ?: e.javaClass.simpleName}" }
+                }
+            }
+            if (answer.provider != "none") {
+                val spoken = answer.text.ifBlank { if (answer.toolsRan > 0) "Done." else "" }
+                return Reply(spoken, followUp = pending != null || spoken.trimEnd().endsWith("?"))
+            }
+            // Every AI failed (quota, outage): fall back to the phone's own skills below.
+        }
+        // 4. Built-in skills on the phone.
+        if (route != null) {
+            val (skill, query) = route
+            if (!online && needsInternet(skill)) return queue(text)
+            val r = safely(skill.name) { run(skill, text, query) }
+            if (!r.miss || !online) return r
+        }
+        if (!online) return queue(text)
+        return Reply(ai.ask(text).text)
+    }
+
+    private suspend fun safely(name: String, block: suspend () -> Reply): Reply = try {
+        block()
+    } catch (e: ActivityNotFoundException) {
+        Reply("I couldn't find an app on this phone that can do that, sir.")
+    } catch (e: Exception) {
+        Log.e("Jarvis", "skill $name failed", e)
+        Reply("Sorry sir, the $name skill ran into a problem.")
+    }
+
+    /** Offline and the command needs the internet: say so, and finish it in the background later. */
+    private fun queue(text: String): Reply {
+        if (queued) return Reply("I still can't reach the internet, sir.")
+        TaskQueue.add(context, text)
+        return Reply(SkillRegistry.config.optString("offline_reply",
+            "I'll need the internet for that, sir, and we're offline. I'll take care of it as soon as we're back online."))
+    }
+
+    private fun needsInternet(skill: SkillRegistry.Skill) = when (skill.action) {
+        "ask_ai", "weather" -> true
+        "open_url" -> skill.params.optString("url").startsWith("http")
+        else -> false
+    }
+
+    private fun fastSkills(): Set<String> {
+        val arr = SkillRegistry.config.optJSONArray("fast_skills") ?: return DEFAULT_FAST
+        return (0 until arr.length()).map { arr.getString(it) }.toSet()
+    }
+
+    // ---------------------------------------------------------------- facts Trevor asked Jarvis to remember
+
+    private fun facts(): List<String> = try {
+        val a = JSONArray(Prefs.getString(context, "facts", "[]"))
+        (0 until a.length()).map { a.getString(it) }
+    } catch (e: Exception) { emptyList() }
+
+    private fun saveFacts(list: List<String>) = Prefs.putString(context, "facts", JSONArray(list.takeLast(100)).toString())
+
+    // ---------------------------------------------------------------- tools (used by the AI and by learned skills)
+
+    /** Replace {input} and {text} in a learned skill's arguments. */
+    private fun fillArgs(args: JSONObject, text: String, input: String): JSONObject {
+        val s = args.toString().replace("{input}", JSONObject.quote(input).trim('"')).replace("{text}", JSONObject.quote(text).trim('"'))
+        return JSONObject(s)
+    }
+
+    /** Carries out one tool call. Returns a short result in words (read by the AI, or spoken for learned skills). */
+    private suspend fun runTool(name: String, a: JSONObject, command: String, fromLearned: Boolean = false): String {
+        return when (name) {
+            "run_skill" -> {
+                val skill = SkillRegistry.skills.firstOrNull { it.id == a.optString("id") } ?: return "No built-in skill with id ${a.optString("id")}."
+                val input = a.optString("input").ifBlank { command }
+                val q = skill.patterns.firstOrNull { it.containsMatchIn(input) }?.let { Parsers.query(it, input) } ?: input
+                run(skill, input, q).text.ifBlank { "Done." }
+            }
+            "open_app" -> openApp("open " + a.optString("name")).text
+            "show_map" -> {
+                val q = a.optString("query").ifBlank { return "No place given." }
+                phone.showMap(q, a.optBoolean("directions"))
+                if (a.optBoolean("directions")) "Starting directions to $q." else "Google Maps is showing $q."
+            }
+            "call" -> {
+                val keys = a.optString("then_press").filter { it.isDigit() || it == '*' || it == '#' }
+                val r = call(a.optString("who"), keys, a.optInt("wait_seconds", 8))
+                if (keys.isNotEmpty() && hands() == null) "$r (I can't press keys until Jarvis Hands is switched on.)" else r
+            }
+            "press_keys" -> {
+                val h = hands() ?: return handsOff()
+                val keys = Parsers.keypadKeys(a.optString("keys")).ifBlank { return "Which keys?" }
+                val n = h.pressKeys(keys)
+                if (n > 0) "Pressed ${keys.toCharArray().joinToString(" ")}." else "I couldn't find the keypad on screen."
+            }
+            "read_screen" -> (hands() ?: return handsOff()).describeScreen()
+            "tap" -> (hands() ?: return handsOff()).tap(a.optString("target"))
+            "type_text" -> (hands() ?: return handsOff()).type(a.optString("text"), a.optBoolean("submit"))
+            "scroll" -> (hands() ?: return handsOff()).scroll(!a.optString("direction").startsWith("up", true))
+            "phone_button" -> (hands() ?: return handsOff()).button(a.optString("button"))
+            "hang_up" -> when {
+                !phone.granted(Manifest.permission.ANSWER_PHONE_CALLS) -> needPermission("manage calls")
+                phone.hangUp() -> "Call ended."
+                else -> "There's no call to hang up."
+            }
+            "answer_call" -> if (phone.answer()) "Answering." else needPermission("manage calls")
+            "send_text" -> text(a.optString("who"), a.optString("message"))
+            "set_alarm" -> {
+                val h = a.optInt("hour", -1); val m = a.optInt("minute", 0)
+                if (h !in 0..23 || m !in 0..59) return "Invalid time."
+                setAlarm(h, m, a.optString("label").ifBlank { "Jarvis" }).text
+            }
+            "set_timer" -> {
+                val secs = a.optInt("seconds")
+                if (secs <= 0) return "Invalid length."
+                launch(Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, secs)
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label").ifBlank { "Jarvis timer" }).putExtra(AlarmClock.EXTRA_SKIP_UI, true))
+                "Timer set for ${Parsers.spokenDuration(secs)}."
+            }
+            "open_url" -> {
+                val url = a.optString("url").ifBlank { return "No URL given." }
+                if (url.startsWith("http") && !phone.online()) return offlineNote()
+                launch(Intent(Intent.ACTION_VIEW, Uri.parse(url))); "Opened."
+            }
+            "android_intent" -> {
+                val i = Intent(a.optString("action").ifBlank { Intent.ACTION_VIEW })
+                val data = a.optString("data").takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                val type = a.optString("type").takeIf { it.isNotBlank() }
+                when {
+                    data != null && type != null -> i.setDataAndType(data, type)
+                    data != null -> i.data = data
+                    type != null -> i.type = type
+                }
+                a.optString("package").takeIf { it.isNotBlank() }?.let { i.setPackage(it) }
+                jsonArg(a, "extras")?.let { ex -> ex.keys().forEach { k -> i.putExtra(k, ex.get(k).toString()) } }
+                launch(i); "Opened."
+            }
+            "web_search" -> {
+                val q = a.optString("query").ifBlank { command }
+                if (!phone.online()) return offlineNote()
+                ai.searchWeb(q) ?: "Web search needs a Gemini key; answer from your own knowledge."
+            }
+            "ask_ai" -> {
+                if (!phone.online()) return offlineNote()
+                ai.ask(a.optString("prompt").ifBlank { command }).text
+            }
+            "say" -> a.optString("text")
+            "remember_fact" -> {
+                val f = a.optString("fact").trim().ifBlank { return "Nothing to remember." }
+                saveFacts(facts().filter { it != f } + f); "Saved."
+            }
+            "forget_fact" -> {
+                val words = a.optString("fact").lowercase()
+                val before = facts()
+                val after = before.filterNot { it.lowercase().contains(words) || words.contains(it.lowercase()) }
+                saveFacts(after); if (after.size < before.size) "Forgotten." else "No saved fact matched."
+            }
+            "learn_skill" -> learn(a, command)
+            "forget_skill" -> if (learned.remove(LearnRules.slug(a.optString("name")))) "Skill deleted." else "No learned skill with that name."
+            "list_learned_skills" -> learned.all().joinToString("; ") { "${it.name} (e.g. \"${it.example}\", used ${it.uses} times)" }
+                .ifBlank { "No learned skills yet." }
+            else -> "Unknown tool $name."
+        }.also { if (fromLearned && it.startsWith("Unknown tool")) Log.w("Jarvis", "learned skill used $name") }
+    }
+
+    /** An argument that is a JSON object, sent either as an object or as a JSON string. */
+    private fun jsonArg(a: JSONObject, key: String): JSONObject? =
+        a.optJSONObject(key) ?: a.optString(key).takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() }
+
+    private fun hands() = HandsService.instance
+
+    /** Jarvis Hands (the accessibility service) is off: open the screen where Trevor switches it on. */
+    private fun handsOff(): String {
+        try { launch(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
+        return "I need Jarvis Hands switched on for that, sir. In the screen I opened, tap Installed apps, then Jarvis Hands, and turn it on."
+    }
+
+    private fun offlineNote() = "Offline: this needs the internet. Tell the user it will be done once back online."
+
+    private fun needPermission(what: String): String {
+        try { launch(Intent(context, app.jarvis.assistant.ui.MainActivity::class.java)) } catch (_: Exception) {}
+        return "I need permission to $what first, sir. Tap Allow in the Jarvis app's setup list, then ask again."
+    }
+
+    private fun learn(a: JSONObject, command: String): String {
+        val name = a.optString("name").trim()
+        val pats = a.optJSONArray("patterns")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: emptyList()
+        val tool = a.optString("tool")
+        val args = jsonArg(a, "args") ?: JSONObject()
+        LearnRules.problem(name, pats, tool, args, command)?.let { return "Not saved: $it." }
+        val s = learned.add(LearnedSkill(LearnRules.slug(name), name, command,
+            pats.map { Regex(it, RegexOption.IGNORE_CASE) }, tool, args))
+        Log.i("Jarvis", "learned skill ${s.id}: $pats -> $tool $args")
+        return "Learned skill '${s.name}'. It will now run instantly, offline too."
+    }
+
+    /** "who" is a number or a contact name. Saved contacts with a clear name match are called right away. */
+    private fun call(who: String, thenPress: String = "", waitSeconds: Int = 8): String {
+        val place: (String) -> Unit = { number ->
+            phone.placeCall(number)
+            if (thenPress.isNotEmpty()) background.launch {
+                delay(waitSeconds.coerceIn(2, 60) * 1000L)
+                hands()?.pressKeys(thenPress)
+            }
+        }
+        val w = who.trim().ifBlank { return "Who should I call?" }
+        val digits = w.filter { it.isDigit() }
+        if (digits.length >= 3 && digits.length >= w.count { it.isLetter() }) {
+            val ask = !phone.isKnown(w)
+            if (ask && !queued) {
+                pending = Pending("Call $w?") { place(w); "Calling $w." }
+                return "Confirmation needed. Ask: Call ${Parsers.spokenNumber(w)}?"
+            }
+            place(w); return "Calling ${Parsers.spokenNumber(w)}."
+        }
+        if (!phone.granted(Manifest.permission.READ_CONTACTS)) return needPermission("read your contacts")
+        val c = phone.findContact(w) ?: return "I couldn't find $w in your contacts."
+        if (!phone.granted(Manifest.permission.CALL_PHONE)) return needPermission("make calls")
+        if (c.score < 0.9 && !phone.isKnown(c.number)) {
+            pending = Pending("Call ${c.name}?") { place(c.number); "Calling ${c.name}." }
+            return "Confirmation needed. Ask: Did you mean ${c.name}? Shall I call?"
+        }
+        place(c.number)
+        return "Calling ${c.name}."
+    }
+
+    /** Texts are always read back first, so a misheard word never goes out. */
+    private fun text(who: String, message: String): String {
+        if (message.isBlank()) return "What should the message say?"
+        if (!phone.granted(Manifest.permission.SEND_SMS)) return needPermission("send texts")
+        val digits = who.filter { it.isDigit() }
+        val (name, number) = if (digits.length >= 3) who to who else {
+            if (!phone.granted(Manifest.permission.READ_CONTACTS)) return needPermission("read your contacts")
+            val c = phone.findContact(who) ?: return "I couldn't find $who in your contacts."
+            c.name to c.number
+        }
+        pending = Pending("Send it?") { phone.sendText(number, message); "Sent to $name." }
+        return "Confirmation needed. Ask: Text $name: \"$message\". Send it?"
+    }
+
+    /** Offline texting: "text sarah i'm running late" -> the longest leading words that are a contact, then the message. */
+    private fun textCommand(query: String): Reply {
+        val words = query.split(' ').filter { it.isNotBlank() }
+        for (n in minOf(3, words.size - 1) downTo 1) {
+            val who = words.take(n).joinToString(" ")
+            val c = phone.findContact(who) ?: continue
+            if (c.score < 0.85) continue
+            val msg = words.drop(n).joinToString(" ").replace(Regex("^(saying|that|to say)\\s+", RegexOption.IGNORE_CASE), "")
+            return Reply(text(c.name, msg).removePrefix("Confirmation needed. Ask: "), followUp = pending != null)
+        }
+        return Reply("", miss = true)
     }
 
     /** Fills {input} (the part of the command the skill acts on), {text} (the whole command) and {now}. */
@@ -92,6 +384,17 @@ class Brain(private val context: Context) {
         "battery" -> battery()
         "random" -> Reply(Parsers.random(text))
         "ringer" -> ringer(skill.params.optString("mode", "normal"))
+        "call" -> {
+            val r = call(query)
+            Reply(r.removePrefix("Confirmation needed. Ask: "), followUp = pending != null,
+                miss = r.startsWith("I couldn't find"))
+        }
+        "text" -> if (!phone.granted(Manifest.permission.READ_CONTACTS)) Reply(needPermission("read your contacts"))
+            else textCommand(query).let { if (it.miss && !phone.online()) Reply("Who is that message for, sir? Say text, the name, then the message.") else it }
+        "hang_up" -> Reply(runTool("hang_up", JSONObject(), text))
+        "answer_call" -> Reply(runTool("answer_call", JSONObject(), text))
+        "show_map" -> Reply(runTool("show_map", JSONObject().put("query", query), text))
+        "hands" -> Reply(runTool(skill.params.optString("tool"), fillArgs(skill.params.optJSONObject("args") ?: JSONObject(), text, query), text))
         else -> Reply(ai.ask(text).text) // unknown action from a newer skills file: let the AI handle it
     }
 
@@ -193,6 +496,10 @@ class Brain(private val context: Context) {
 
     private fun alarm(text: String, label: String): Reply {
         val (h, m) = Parsers.alarmTime(text) ?: return Reply("What time should I set the alarm for, sir?", followUp = true)
+        return setAlarm(h, m, label)
+    }
+
+    private fun setAlarm(h: Int, m: Int, label: String): Reply {
         launch(Intent(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, h)
             .putExtra(AlarmClock.EXTRA_MINUTES, m)
@@ -218,7 +525,7 @@ class Brain(private val context: Context) {
         val apps = pm.queryIntentActivities(main, PackageManager.MATCH_ALL)
         val best = apps.maxByOrNull { Parsers.similarity(it.loadLabel(pm).toString(), name) }
         if (best == null || Parsers.similarity(best.loadLabel(pm).toString(), name) < 0.6) {
-            return Reply("I couldn't find an app called $name.")
+            return Reply("I couldn't find an app called $name.", miss = true)
         }
         val intent = pm.getLaunchIntentForPackage(best.activityInfo.packageName) ?: return Reply("I couldn't open that app.")
         launch(intent)
@@ -311,5 +618,19 @@ class Brain(private val context: Context) {
         in 71..77, 85, 86 -> "snowy"
         in 95..99 -> "stormy"
         else -> "mixed"
+    }
+
+    companion object {
+        /** For work that outlives one command, like pressing keys a few seconds into a call. */
+        private val background = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+        /** Commands that never need the AI: they run instantly on the phone even when online. */
+        val DEFAULT_FAST = setOf(
+            "stop", "time", "date", "alarm", "timer", "pomodoro", "break_timer", "tea_timer", "egg_timer", "nap_timer",
+            "plank_timer", "show_alarms", "show_timers", "snooze", "media_pause", "media_resume", "media_next", "media_previous",
+            "flashlight", "volume", "battery", "status_report", "dnd_on", "dnd_off", "ringer_on", "silent", "vibrate",
+            "coin", "dice", "random_number", "open_app", "switch_model", "camera", "selfie", "call_number", "call_contact",
+            "hang_up", "answer_call", "press_keys", "screenshot", "lock_phone", "go_back", "go_home", "wifi", "bluetooth", "settings", "whats_new",
+        )
     }
 }
