@@ -79,6 +79,11 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         resumeTick++
         if (Prefs.getBool(this, "enabled") && !ListenerService.isRunning) ListenerService.tryStart(this)
+        // Check for updates whenever the app is opened (at most every 2 minutes).
+        if (System.currentTimeMillis() - Updater.lastCheck > 120_000) {
+            val app = applicationContext
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { Updater.checkNow(app) }
+        }
     }
 
     @Composable

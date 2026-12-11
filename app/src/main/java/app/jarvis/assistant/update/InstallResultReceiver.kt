@@ -20,6 +20,7 @@ class InstallResultReceiver : BroadcastReceiver() {
             val confirm = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
             else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
             confirm ?: return
+            Updater.note(context, "Update downloaded. Android wants you to confirm: tap the \"Jarvis update ready\" notification.")
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val pi = PendingIntent.getActivity(context, 3, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val n = NotificationCompat.Builder(context, JarvisApp.CHANNEL_ALERTS)
@@ -31,7 +32,15 @@ class InstallResultReceiver : BroadcastReceiver() {
                 .build()
             context.getSystemService(NotificationManager::class.java).notify(43, n)
         } else if (status != PackageInstaller.STATUS_SUCCESS) {
-            Log.w("JarvisUpdate", "install failed: $status ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+            val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+            Log.w("JarvisUpdate", "install failed: $status $msg")
+            Updater.note(context, when (status) {
+                PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
+                    "Update couldn't install: it was signed differently from the installed app. Uninstall Jarvis once and install the latest from GitHub."
+                PackageInstaller.STATUS_FAILURE_STORAGE -> "Update couldn't install: phone storage is full."
+                PackageInstaller.STATUS_FAILURE_BLOCKED -> "Update was blocked by the phone. Allow Jarvis to install unknown apps."
+                else -> "Update couldn't install (code $status). $msg"
+            })
         }
     }
 }
