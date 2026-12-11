@@ -77,6 +77,7 @@ class ListenerService : Service() {
         if (!running) {
             running = true
             Status.state = "Starting..."
+            Status.phase = Status.Phase.IDLE
             Status.problem = ""
             Status.engineErrors.clear()
             startAudioLoop()
@@ -88,6 +89,7 @@ class ListenerService : Service() {
     override fun onDestroy() {
         running = false
         Status.state = "Off"
+        Status.phase = Status.Phase.OFF
         commandWatchdog?.let { main.removeCallbacks(it) }
         push?.stop()
         commands.cancel()
@@ -142,6 +144,7 @@ class ListenerService : Service() {
         }
         if (detector == null && keyword == null) {
             Status.state = "Wake word engine failed to load"
+            Status.phase = Status.Phase.ERROR
             Status.problem = "None of the wake word detectors could start. Use Talk now while this gets fixed."
             Thread.sleep(30_000); return
         }
@@ -171,6 +174,7 @@ class ListenerService : Service() {
                     if (record.state != AudioRecord.STATE_INITIALIZED) {
                         record.release(); record = null
                         Status.state = "Can't open the microphone"
+                        Status.phase = Status.Phase.ERROR
                         Status.problem = "Android would not give Jarvis the microphone. Check Microphone permission, and that mic access is on in quick settings."
                         Thread.sleep(1000); continue
                     }
@@ -179,6 +183,7 @@ class ListenerService : Service() {
                     cooldown = 10
                     silentSince = 0L
                     Status.state = "Listening for \"Jarvis\""
+                    Status.phase = Status.Phase.IDLE
                 }
                 var read = 0
                 while (read < chunk.size && running && !paused) {
@@ -239,7 +244,8 @@ class ListenerService : Service() {
         speaker.stop()
         tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
         buzz()
-        setState("Heard you. Listening for your command...")
+        Status.partial = ""
+        setState("Heard you. Listening for your command...", Status.Phase.LISTENING)
         // Safety net: if the speech recognizer or the AI never answers, go back to listening anyway.
         commandWatchdog?.let { main.removeCallbacks(it) }
         commandWatchdog = Runnable {
@@ -255,14 +261,14 @@ class ListenerService : Service() {
                     lastHeard = "(didn't catch anything)"
                     resume(wl); return@listen
                 }
-                setState("Thinking...")
+                setState("Thinking...", Status.Phase.THINKING)
                 scope.launch {
                     val reply = try { brain.handle(text) } catch (e: Exception) {
                         Log.e(TAG, "brain", e); Brain.Reply("Sorry, something went wrong.")
                     }
                     lastReply = reply.text
                     if (reply.text.isBlank()) { resume(wl); return@launch }
-                    setState("Speaking...")
+                    setState("Speaking...", Status.Phase.SPEAKING)
                     speaker.speak(reply.text) {
                         main.post {
                             if (reply.followUp) onWake() else resume(wl)
@@ -277,12 +283,13 @@ class ListenerService : Service() {
         commandWatchdog?.let { main.removeCallbacks(it) }; commandWatchdog = null
         if (wl.isHeld) wl.release()
         paused = false
-        setState("Listening for \"Jarvis\"")
+        setState("Listening for \"Jarvis\"", Status.Phase.IDLE)
     }
 
     /** Update the on-screen status and the notification text. */
-    private fun setState(text: String) {
+    private fun setState(text: String, phase: Status.Phase) {
         Status.state = text
+        Status.phase = phase
         try {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(text))
         } catch (_: Exception) {}

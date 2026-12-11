@@ -8,6 +8,17 @@ import java.util.concurrent.ConcurrentHashMap
  * microphone works, how close each wake word detector came, and why nothing happened.
  */
 object Status {
+    /** Which animation the main screen shows. */
+    enum class Phase { OFF, IDLE, LISTENING, THINKING, SPEAKING, ERROR }
+
+    @Volatile var phase = Phase.OFF
+    /** Loudness of your voice while Jarvis hears a command (0..1). */
+    @Volatile var voiceLevel = 0f
+    /** Words recognized so far while you're still talking. */
+    @Volatile var partial = ""
+    /** When the voice last started a word (elapsedRealtime), to pulse the talking animation. */
+    @Volatile var wordAt = 0L
+    @Volatile var wordsSupported = false
     @Volatile var state = "Off"
     @Volatile var problem = ""
     @Volatile var micLevel = 0f
