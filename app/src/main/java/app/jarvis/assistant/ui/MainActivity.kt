@@ -8,9 +8,11 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -69,8 +72,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (intent?.getBooleanExtra("autostart", false) == true) ListenerService.tryStart(this)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF38BDF8))) {
-                Surface(Modifier.fillMaxSize()) { Screen(resumeTick) }
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Hud.Cyan, onPrimary = Hud.Bg, background = Hud.Bg, surface = Hud.Bg,
+                    surfaceVariant = Hud.Panel, surfaceContainerHighest = Hud.Panel,
+                )
+            ) {
+                Surface(Modifier.fillMaxSize(), color = Hud.Bg) { Screen(resumeTick) }
             }
         }
     }
@@ -85,11 +93,16 @@ class MainActivity : ComponentActivity() {
     private fun Screen(tick: Int) {
         val ctx = this
         val scope = rememberCoroutineScope()
+        var showSystems by remember { mutableStateOf(false) }
         var running by remember { mutableStateOf(ListenerService.isRunning) }
         var heard by remember { mutableStateOf("") }
         var reply by remember { mutableStateOf("") }
-        var score by remember { mutableStateOf(0f) }
         var state by remember { mutableStateOf("") }
+        var phase by remember { mutableStateOf(Status.Phase.OFF) }
+        var partial by remember { mutableStateOf("") }
+        var voice by remember { mutableStateOf(0f) }
+        var wordAt by remember { mutableStateOf(0L) }
+        var wordsSupported by remember { mutableStateOf(false) }
         var problem by remember { mutableStateOf("") }
         var mic by remember { mutableStateOf(0f) }
         var best by remember { mutableStateOf(FloatArray(0)) }
@@ -105,9 +118,13 @@ class MainActivity : ComponentActivity() {
                 running = ListenerService.isRunning
                 heard = ListenerService.lastHeard
                 reply = ListenerService.lastReply
-                score = ListenerService.lastScore
                 updateStatus = Updater.lastStatus
                 state = Status.state
+                phase = if (running) Status.phase else Status.Phase.OFF
+                partial = Status.partial
+                voice = Status.voiceLevel
+                wordAt = Status.wordAt
+                wordsSupported = Status.wordsSupported
                 problem = Status.problem
                 mic = Status.micLevel
                 best = Status.recentBest
@@ -116,37 +133,63 @@ class MainActivity : ComponentActivity() {
                 lastWakeAt = Status.lastWakeAt
                 lastWakeBy = Status.lastWakeBy
                 aiProblem = AiClient.lastProblem
-                delay(150)
+                delay(50)
             }
         }
 
         val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             resumeTick++
         }
+        val togglePower = {
+            if (running) {
+                Prefs.putBool(ctx, "enabled", false); ListenerService.stop(ctx)
+            } else {
+                Prefs.putBool(ctx, "enabled", true)
+                if (!ListenerService.tryStart(ctx)) permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+            }
+        }
+        val talkNow = {
+            startService(Intent(ctx, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
+            Unit
+        }
+
+        BackHandler(enabled = showSystems) { showSystems = false }
+
+        if (!showSystems) {
+            val needsSetup = remember(tick) { setupItems { }.any { !it.second } }
+            Home(
+                phase = phase, running = running, state = state, partial = partial, heard = heard, reply = reply,
+                voice = voice, wordAt = wordAt, wordsSupported = wordsSupported,
+                alert = when {
+                    problem.isNotBlank() -> problem
+                    aiProblem.isNotBlank() -> "AI problem: $aiProblem"
+                    needsSetup -> "Setup isn't finished. Tap to finish."
+                    else -> ""
+                },
+                onPower = togglePower, onTalk = talkNow, onSystems = { showSystems = true },
+            )
+            return
+        }
 
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.fillMaxSize().background(Hud.Bg).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("JARVIS", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showSystems = false }) { Text("‹ BACK", color = Hud.Cyan, fontFamily = FontFamily.Monospace) }
+                Spacer(Modifier.weight(1f))
+                Text("SYSTEMS", color = Hud.Cyan, fontFamily = FontFamily.Monospace, letterSpacing = 4.sp, fontSize = 18.sp)
+            }
             Text("Version ${BuildConfig.VERSION_NAME} · skills v${SkillRegistry.version}", color = Color.Gray)
 
-            // ---- Status
+            // ---- Diagnostics
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (running) state else "Jarvis is off", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Diagnostics", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                    Text(if (running) state else "Jarvis is off", fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            if (running) {
-                                Prefs.putBool(ctx, "enabled", false); ListenerService.stop(ctx)
-                            } else {
-                                Prefs.putBool(ctx, "enabled", true)
-                                if (!ListenerService.tryStart(ctx)) permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-                            }
-                        }) { Text(if (running) "Turn off" else "Turn on") }
-                        if (running) OutlinedButton(onClick = {
-                            startService(Intent(ctx, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
-                        }) { Text("Talk now (skip wake word)") }
+                        Button(onClick = togglePower) { Text(if (running) "Turn off" else "Turn on") }
+                        if (running) OutlinedButton(onClick = talkNow) { Text("Talk now (skip wake word)") }
                     }
                     if (problem.isNotBlank()) Text(problem, color = Color(0xFFF87171), fontSize = 14.sp)
                     if (running) {
@@ -233,12 +276,12 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun key(tick: Int, content: @Composable () -> Unit) = androidx.compose.runtime.key(tick) { content() }
 
-    @Composable
-    private fun Setup(onPerms: (Array<String>) -> Unit) {
+    /** Everything Jarvis needs permission for: label, done?, and how to fix it. */
+    private fun setupItems(onPerms: (Array<String>) -> Unit): List<Triple<String, Boolean, () -> Unit>> {
         val ctx = this
         fun granted(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
         val pm = getSystemService(PowerManager::class.java)
-        val items = listOf(
+        return listOf(
             Triple("Microphone", granted(Manifest.permission.RECORD_AUDIO)) { onPerms(arrayOf(Manifest.permission.RECORD_AUDIO)) },
             Triple("Notifications", granted(Manifest.permission.POST_NOTIFICATIONS)) { onPerms(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) },
             Triple("Location (for weather)", granted(Manifest.permission.ACCESS_COARSE_LOCATION)) { onPerms(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)) },
@@ -252,6 +295,11 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             },
         )
+    }
+
+    @Composable
+    private fun Setup(onPerms: (Array<String>) -> Unit) {
+        val items = setupItems(onPerms)
         if (items.all { it.second }) return
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -1,8 +1,10 @@
 package app.jarvis.assistant.speech
 
 import android.content.Context
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import app.jarvis.assistant.Status
 import java.util.Locale
 import java.util.UUID
 
@@ -24,7 +26,12 @@ class Speaker(context: Context) {
 
     init {
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) {}
+            override fun onStart(id: String?) { Status.wordAt = SystemClock.elapsedRealtime() }
+            // Fires as each word starts, so the talking animation pulses in time with the voice.
+            override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {
+                Status.wordAt = SystemClock.elapsedRealtime()
+                Status.wordsSupported = true
+            }
             override fun onDone(id: String?) { finish(id) }
             @Deprecated("Deprecated in Java")
             override fun onError(id: String?) { finish(id) }
