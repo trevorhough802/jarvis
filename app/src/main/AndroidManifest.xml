@@ -66,6 +66,30 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- Lets Jarvis be picked as the phone's digital assistant (like Gemini). -->
+        <service
+            android:name=".assist.JarvisAssistService"
+            android:exported="true"
+            android:label="Jarvis"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/assist_service" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".assist.JarvisSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <service
+            android:name=".assist.StubRecognitionService"
+            android:exported="true"
+            android:label="Jarvis">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
+
         <!-- "Jarvis Hands": lets Jarvis press keys during calls and tap, type and scroll in other apps when asked. -->
         <service
             android:name=".hands.HandsService"

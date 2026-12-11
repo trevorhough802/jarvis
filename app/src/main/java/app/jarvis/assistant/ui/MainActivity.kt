@@ -33,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -62,6 +63,8 @@ import app.jarvis.assistant.ai.KeyKind
 import app.jarvis.assistant.ai.OpenRouterLogin
 import app.jarvis.assistant.brain.LearnedStore
 import app.jarvis.assistant.brain.SkillRegistry
+import app.jarvis.assistant.overlay.Bubble
+import app.jarvis.assistant.speech.Recognizers
 import app.jarvis.assistant.update.Updater
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,6 +75,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.getBooleanExtra("autostart", false) == true) ListenerService.tryStart(this)
+        handleTalk(intent)
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
@@ -82,6 +86,31 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = Hud.Bg) { Screen(resumeTick) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra("autostart", false)) ListenerService.tryStart(this)
+        handleTalk(intent)
+    }
+
+    /** Opened by the phone's assistant button while Jarvis was off: start listening for a command right away. */
+    private fun handleTalk(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_TALK, false) != true) return
+        intent.removeExtra(EXTRA_TALK)
+        window.decorView.postDelayed({
+            if (ListenerService.isRunning) startService(Intent(this, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
+        }, 900)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Bubble.appVisible = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        Bubble.appVisible = false
     }
 
     override fun onResume() {
@@ -231,6 +260,9 @@ class MainActivity : ComponentActivity() {
             // ---- Setup
             key(tick) { Setup(onPerms = { permLauncher.launch(it) }) }
 
+            // ---- Phone assistant and floating bubble
+            key(tick) { AssistantCard() }
+
             // ---- AI
             AiSettings()
 
@@ -366,6 +398,43 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun AssistantCard() {
+        val ctx = this
+        val isAssistant = remember { Recognizers.isAssistant(ctx) }
+        val canOverlay = remember { Settings.canDrawOverlays(ctx) }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Phone assistant", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                if (isAssistant) {
+                    Text("✓ Jarvis is your phone's assistant.", color = Color(0xFF4ADE80))
+                    Text("Hold the side button (or swipe up from a bottom corner) to talk to Jarvis.", color = Color.Gray, fontSize = 13.sp)
+                } else {
+                    Text("Make Jarvis answer the side button and corner swipe, instead of Gemini or Bixby.", color = Color.Gray, fontSize = 13.sp)
+                    Button(onClick = {
+                        try { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                        catch (_: Exception) { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
+                    }) { Text("Make Jarvis my assistant") }
+                    Text("Tap Digital assistant app, then Device assistance app, and pick Jarvis.", color = Color.Gray, fontSize = 13.sp)
+                }
+                Text("Samsung side button: Settings > Advanced features > Side button > Press and hold > Digital assistant.",
+                    color = Color.Gray, fontSize = 13.sp)
+
+                Text("Floating bubble", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(top = 10.dp))
+                var on by remember { mutableStateOf(Bubble.enabled(ctx)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Show Jarvis in a bubble over other apps", modifier = Modifier.weight(1f))
+                    Switch(checked = on, onCheckedChange = { on = it; Prefs.putBool(ctx, Bubble.PREF_ENABLED, it) })
+                }
+                Text("Drag it anywhere. Drop it on the X at the bottom to close it; it comes back next time you wake Jarvis. Tap it to open Jarvis.",
+                    color = Color.Gray, fontSize = 13.sp)
+                if (!canOverlay) TextButton(onClick = {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                }) { Text("Allow Jarvis to appear on top") }
+            }
+        }
+    }
+
+    @Composable
     private fun AiSettings() {
         val ctx = this
         var selected by remember { mutableStateOf(Prefs.selectedProvider(ctx)) }
@@ -452,5 +521,9 @@ class MainActivity : ComponentActivity() {
                 if (testMsg.isNotBlank()) Text(testMsg, fontSize = 13.sp)
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_TALK = "talk"
     }
 }
