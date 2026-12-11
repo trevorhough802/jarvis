@@ -24,11 +24,10 @@ typealias ToolRunner = suspend (String, JSONObject) -> String
 class AiClient(private val context: Context) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(25, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS)
         .build()
     private val json = "application/json".toMediaType()
-    private var cachedModels: JSONArray? = null
-    private var cachedAt = 0L
     private val history = ArrayDeque<Pair<String, String>>() // (user, assistant) recent turns
 
     data class Answer(val text: String, val provider: String, val toolsRan: Int = 0)
@@ -59,7 +58,6 @@ class AiClient(private val context: Context) {
                     val text = when (p) {
                         "gemini" -> geminiAgent(system, question, tools, counting)
                         "groq" -> openAiAgent("https://api.groq.com/openai/v1/chat/completions", p, system, question, tools, counting)
-                        "openrouter" -> openAiAgent("https://openrouter.ai/api/v1/chat/completions", p, system, question, tools, counting)
                         "openai" -> openAiAgent("https://api.openai.com/v1/chat/completions", p, system, question, tools, counting)
                         "anthropic" -> anthropicAgent(system, question, tools, counting)
                         else -> continue
@@ -91,7 +89,7 @@ class AiClient(private val context: Context) {
         return buildList {
             add(Prefs.selectedProvider(context))
             for (i in 0 until fb.length()) add(fb.getString(i))
-        }.distinct().filter { Prefs.apiKey(context, it).isNotBlank() }
+        }.distinct().filter { it in Prefs.PROVIDERS && Prefs.apiKey(context, it).isNotBlank() }
     }
 
     fun hasKey() = providerOrder().isNotEmpty()
@@ -117,7 +115,6 @@ class AiClient(private val context: Context) {
             if ((it.parameters.optJSONObject("properties")?.length() ?: 0) > 0) d.put("parameters", it.parameters)
             decls.put(d)
         }
-        val m = model("gemini", "gemini-flash-latest")
         var lastText = ""
         var ran = 0
         repeat(maxRounds) {
@@ -125,12 +122,7 @@ class AiClient(private val context: Context) {
                 .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
                 .put("contents", contents)
                 .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", decls)))
-            val req = Request.Builder()
-                .url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent")
-                .header("x-goog-api-key", key)
-                .post(body.toString().toRequestBody(json))
-                .build()
-            val res = try { post(req) } catch (e: Exception) { if (ran > 0) throw PartlyDone(lastText.ifBlank { "Done." }, e) else throw e }
+            val res = try { geminiCall(key, body) } catch (e: Exception) { if (ran > 0) throw PartlyDone(lastText.ifBlank { "Done." }, e) else throw e }
             val content = res.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")
                 ?: return lastText
             // Sent back exactly as received: newer Gemini models attach "thought signatures" they need to see again.
@@ -154,8 +146,8 @@ class AiClient(private val context: Context) {
     }
 
     private suspend fun openAiAgent(url: String, p: String, system: String, q: String, tools: List<ToolSpec>, runner: ToolRunner): String {
-        val defaults = mapOf("groq" to "llama-3.3-70b-versatile", "openrouter" to "meta-llama/llama-3.3-70b-instruct:free", "openai" to "gpt-5-mini")
-        val m = if (p == "openrouter") openRouterModel() ?: model(p, defaults[p]!!) else model(p, defaults[p]!!)
+        val defaults = mapOf("groq" to "llama-3.3-70b-versatile", "openai" to "gpt-5-mini")
+        val m = model(p, defaults[p]!!)
         val msgs = messages(system, q)
         val defs = JSONArray()
         tools.forEach {
@@ -231,11 +223,7 @@ class AiClient(private val context: Context) {
             .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts",
                 JSONArray().put(JSONObject().put("text", "Search the web and give a short factual answer with key details (names, numbers, addresses): $query")))))
             .put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
-        val req = Request.Builder()
-            .url("https://generativelanguage.googleapis.com/v1beta/models/${model("gemini", "gemini-flash-latest")}:generateContent")
-            .header("x-goog-api-key", key)
-            .post(body.toString().toRequestBody(json)).build()
-        val parts = post(req).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
+        val parts = geminiCall(key, body).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
         (0 until parts.length()).joinToString("") { parts.getJSONObject(it).optString("text") }.take(3000)
     }
 
@@ -245,7 +233,7 @@ class AiClient(private val context: Context) {
             add(Prefs.selectedProvider(context))
             val fb = cfg.optJSONArray("fallback_order") ?: JSONArray(Prefs.PROVIDERS)
             for (i in 0 until fb.length()) add(fb.getString(i))
-        }.distinct().filter { Prefs.apiKey(context, it).isNotBlank() }
+        }.distinct().filter { it in Prefs.PROVIDERS && Prefs.apiKey(context, it).isNotBlank() }
 
         if (order.isEmpty()) {
             lastProblem = "No AI key saved yet."
@@ -259,7 +247,6 @@ class AiClient(private val context: Context) {
                 val text = when (p) {
                     "gemini" -> gemini(system, question)
                     "groq" -> openAiCompatible("https://api.groq.com/openai/v1/chat/completions", p, system, question)
-                    "openrouter" -> openAiCompatible("https://openrouter.ai/api/v1/chat/completions", p, system, question)
                     "openai" -> openAiCompatible("https://api.openai.com/v1/chat/completions", p, system, question)
                     "anthropic" -> anthropic(system, question)
                     else -> continue
@@ -287,7 +274,8 @@ class AiClient(private val context: Context) {
         err.contains("HTTP 404") -> "the model name wasn't found."
         err.contains("HTTP 429") -> "too many requests or out of free quota. Try again in a minute."
         err.contains("HTTP 5") -> "the service is having problems right now."
-        err.contains("Unable to resolve host") || err.contains("timeout", true) -> "no internet connection."
+        err.contains("Unable to resolve host") || err.contains("Failed to connect") -> "no internet connection."
+        err.contains("timeout", true) || err.contains("timed out", true) || err.contains("Canceled") -> "it took too long to answer (slow connection or the AI is busy)."
         else -> err.take(160)
     }
 
@@ -295,10 +283,53 @@ class AiClient(private val context: Context) {
         /** Last AI failure in plain words (blank after a success), shown in the app. */
         @Volatile var lastProblem = ""
         @Volatile var lastProvider = ""
+        /** Fast, current Gemini Flash. The skills file's config.models.gemini overrides it without an app update. */
+        const val DEFAULT_GEMINI = "gemini-3.8-flash"
+        @Volatile private var geminiModelOverride: String? = null
+        @Volatile private var geminiNoThinking = false
     }
 
     private fun model(p: String, def: String) =
         SkillRegistry.config.optJSONObject("models")?.optString(p)?.ifBlank { null } ?: def
+
+    /**
+     * One Gemini request. Uses a fast current Flash model with light thinking (quick spoken replies),
+     * and heals itself: a retired model name falls back to Google's "latest Flash" alias, a model that
+     * rejects the thinking setting is retried without it, and a busy server gets one quick retry.
+     */
+    private fun geminiCall(key: String, body: JSONObject): JSONObject {
+        val level = SkillRegistry.config.optString("gemini_thinking_level", "low")
+        var model = geminiModelOverride ?: model("gemini", DEFAULT_GEMINI)
+        var thinking = level.isNotBlank() && level != "off" && !geminiNoThinking
+        var busyRetried = false
+        while (true) {
+            val b = JSONObject(body.toString())
+            if (thinking) b.put("generationConfig", (b.optJSONObject("generationConfig") ?: JSONObject())
+                .put("thinkingConfig", JSONObject().put("thinkingLevel", level)))
+            val req = Request.Builder()
+                .url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                .header("x-goog-api-key", key)
+                .post(b.toString().toRequestBody(json)).build()
+            try {
+                return post(req)
+            } catch (e: RuntimeException) {
+                val m = e.message ?: ""
+                when {
+                    m.startsWith("HTTP 404") && model != "gemini-flash-latest" -> {
+                        Log.w("Jarvis", "Gemini model $model not found, using gemini-flash-latest")
+                        model = "gemini-flash-latest"; geminiModelOverride = model
+                    }
+                    m.startsWith("HTTP 400") && thinking && m.contains("thinking", ignoreCase = true) -> {
+                        thinking = false; geminiNoThinking = true
+                    }
+                    (m.startsWith("HTTP 503") || m.startsWith("HTTP 500")) && !busyRetried -> {
+                        busyRetried = true; Thread.sleep(800)
+                    }
+                    else -> throw e
+                }
+            }
+        }
+    }
 
     private fun post(req: Request): JSONObject {
         http.newCall(req).execute().use { r ->
@@ -320,13 +351,7 @@ class AiClient(private val context: Context) {
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
             .put("contents", contents)
             .put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
-        val m = model("gemini", "gemini-flash-latest")
-        val req = Request.Builder()
-            .url("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent")
-            .header("x-goog-api-key", key)
-            .post(body.toString().toRequestBody(json))
-            .build()
-        val res = post(req)
+        val res = geminiCall(key, body)
         val parts = res.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts")
         return (0 until parts.length()).joinToString("") { parts.getJSONObject(it).optString("text") }
     }
@@ -343,8 +368,8 @@ class AiClient(private val context: Context) {
     }
 
     private fun openAiCompatible(url: String, p: String, system: String, q: String): String {
-        val defaults = mapOf("groq" to "llama-3.3-70b-versatile", "openrouter" to "meta-llama/llama-3.3-70b-instruct:free", "openai" to "gpt-5-mini")
-        val m = if (p == "openrouter") openRouterModel() ?: model(p, defaults[p]!!) else model(p, defaults[p]!!)
+        val defaults = mapOf("groq" to "llama-3.3-70b-versatile", "openai" to "gpt-5-mini")
+        val m = model(p, defaults[p]!!)
         val body = JSONObject().put("model", m).put("messages", messages(system, q))
         val req = Request.Builder().url(url)
             .header("Authorization", "Bearer " + Prefs.apiKey(context, p))
@@ -365,28 +390,6 @@ class AiClient(private val context: Context) {
         val content = post(req).getJSONArray("content")
         return (0 until content.length()).map { content.getJSONObject(it) }
             .filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
-    }
-
-    /**
-     * The OpenRouter model picked in settings. Choices come from the skills file as patterns
-     * (e.g. "^anthropic/claude-sonnet"), resolved to the newest matching model OpenRouter offers.
-     */
-    private fun openRouterModel(): String? {
-        val choices = SkillRegistry.config.optJSONArray("openrouter_choices") ?: return null
-        val idx = Prefs.getString(context, "openrouter_choice", "0").toIntOrNull() ?: 0
-        val choice = choices.optJSONObject(idx) ?: return null
-        choice.optString("id").ifBlank { null }?.let { return it }
-        val pattern = Regex(choice.optString("match").ifBlank { return null })
-        val now = System.currentTimeMillis()
-        if (cachedModels == null || now - cachedAt > 6 * 3600_000L) {
-            http.newCall(Request.Builder().url("https://openrouter.ai/api/v1/models").build()).execute().use { r ->
-                if (r.isSuccessful) { cachedModels = JSONObject(r.body?.string().orEmpty()).getJSONArray("data"); cachedAt = now }
-            }
-        }
-        val data = cachedModels ?: return null
-        return (0 until data.length()).map { data.getJSONObject(it) }
-            .filter { pattern.containsMatchIn(it.optString("id")) }
-            .maxByOrNull { it.optLong("created") }?.optString("id")
     }
 
     /** Strip markdown so it reads well aloud. */

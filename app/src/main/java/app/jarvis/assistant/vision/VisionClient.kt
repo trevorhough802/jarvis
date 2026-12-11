@@ -33,9 +33,8 @@ class VisionClient(private val context: Context) {
     data class Answer(val text: String, val provider: String)
 
     private val defaults = mapOf(
-        "gemini" to "gemini-flash-latest",
+        "gemini" to (SkillRegistry.config.optJSONObject("models")?.optString("gemini")?.ifBlank { null } ?: AiClient.DEFAULT_GEMINI),
         "groq" to "meta-llama/llama-4-scout-17b-16e-instruct",
-        "openrouter" to "google/gemma-3-27b-it:free",
         "openai" to "gpt-5-mini",
         "anthropic" to "claude-sonnet-5-5",
     )
@@ -67,7 +66,6 @@ class VisionClient(private val context: Context) {
                 val text = when (p) {
                     "gemini" -> gemini(system, question, jpeg)
                     "groq" -> openAi("https://api.groq.com/openai/v1/chat/completions", p, system, question, jpeg)
-                    "openrouter" -> openAi("https://openrouter.ai/api/v1/chat/completions", p, system, question, jpeg)
                     "openai" -> openAi("https://api.openai.com/v1/chat/completions", p, system, question, jpeg)
                     "anthropic" -> anthropic(system, question, jpeg)
                     else -> continue

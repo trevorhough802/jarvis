@@ -60,7 +60,6 @@ import app.jarvis.assistant.Prefs
 import app.jarvis.assistant.Status
 import app.jarvis.assistant.ai.AiClient
 import app.jarvis.assistant.ai.KeyKind
-import app.jarvis.assistant.ai.OpenRouterLogin
 import app.jarvis.assistant.brain.LearnedStore
 import app.jarvis.assistant.brain.SkillRegistry
 import app.jarvis.assistant.chat.Conversation
@@ -483,28 +482,34 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                var loginMsg by remember { mutableStateOf("") }
+                // "Connect": sign in on the provider's own site, copy the key it shows, come back and tap Paste.
+                // Google, OpenAI and Anthropic don't let other apps use an account login directly.
+                val keyPage = mapOf(
+                    "gemini" to "https://aistudio.google.com/apikey",
+                    "anthropic" to "https://console.anthropic.com/settings/keys",
+                    "openai" to "https://platform.openai.com/api-keys",
+                    "groq" to "https://console.groq.com/keys",
+                )
+                var connectMsg by remember { mutableStateOf("") }
                 Button(onClick = {
-                    loginMsg = "Opening OpenRouter sign-in..."
-                    OpenRouterLogin.start(ctx) { ok, msg ->
-                        runOnUiThread {
-                            loginMsg = if (ok) "Signed in with OpenRouter." else msg
-                            if (ok) { selected = "openrouter"; editing = "openrouter"; keyText = Prefs.apiKey(ctx, "openrouter") }
-                        }
+                    keyPage[selected]?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                    connectMsg = "Sign in, tap Create key, copy it, then come back and tap Paste my key."
+                }, modifier = Modifier.fillMaxWidth()) { Text("Connect ${Prefs.PROVIDER_LABELS[selected] ?: selected}") }
+                OutlinedButton(onClick = {
+                    val clip = getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+                    val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim().orEmpty()
+                    val target = KeyKind.detect(pasted)
+                    connectMsg = if (pasted.isBlank() || target == null) {
+                        "I didn't find a key on the clipboard. Copy the key on the website first."
+                    } else {
+                        Prefs.setApiKey(ctx, target, pasted)
+                        Prefs.setSelectedProvider(ctx, target)
+                        selected = target; editing = target; keyText = pasted
+                        getSystemService(android.content.ClipboardManager::class.java)?.clearPrimaryClip()
+                        "Connected to ${Prefs.PROVIDER_LABELS[target]}. Tap Test AI to check it."
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Sign in with OpenRouter (Claude, GPT, Gemini)") }
-                if (loginMsg.isNotBlank()) Text(loginMsg, fontSize = 13.sp)
-                val choices = SkillRegistry.config.optJSONArray("openrouter_choices")
-                if (selected == "openrouter" && choices != null) {
-                    var choice by remember { mutableStateOf(Prefs.getString(ctx, "openrouter_choice", "0")) }
-                    Text("OpenRouter model", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
-                    for (i in 0 until choices.length()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = choice == "$i", onClick = { choice = "$i"; Prefs.putString(ctx, "openrouter_choice", "$i") })
-                            Text(choices.getJSONObject(i).optString("label"))
-                        }
-                    }
-                }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Paste my key") }
+                if (connectMsg.isNotBlank()) Text(connectMsg, fontSize = 13.sp)
                 Text("Or paste a key directly:", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
                 OutlinedTextField(
                     value = keyText, onValueChange = { keyText = it; saved = false },
@@ -526,7 +531,6 @@ class MainActivity : ComponentActivity() {
                     val link = mapOf(
                         "gemini" to "https://aistudio.google.com/apikey",
                         "groq" to "https://console.groq.com/keys",
-                        "openrouter" to "https://openrouter.ai/keys",
                         "anthropic" to "https://console.anthropic.com/settings/keys",
                         "openai" to "https://platform.openai.com/api-keys",
                     )[editing]

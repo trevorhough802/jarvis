@@ -16,11 +16,10 @@ object Prefs {
     private const val KEY_ALIAS = "jarvis_secrets"
 
     // Providers Jarvis can use for its AI brain.
-    val PROVIDERS = listOf("gemini", "groq", "openrouter", "anthropic", "openai")
+    val PROVIDERS = listOf("gemini", "anthropic", "openai", "groq")
     val PROVIDER_LABELS = mapOf(
-        "gemini" to "Google Gemini (free)",
+        "gemini" to "Google Gemini",
         "groq" to "Groq Llama (free)",
-        "openrouter" to "OpenRouter (Claude, GPT, free models)",
         "anthropic" to "Claude (paid)",
         "openai" to "OpenAI GPT (paid)",
     )
@@ -45,6 +44,9 @@ object Prefs {
      * move each key to the service it belongs to, and select that service if the selected one has no key.
      */
     fun fixMisplacedKeys(ctx: Context) {
+        // OpenRouter was removed: drop its key and stop selecting it.
+        prefs(ctx).edit().remove("key_openrouter").remove("openrouter_choice").apply()
+        if (selectedProvider(ctx) !in PROVIDERS) setSelectedProvider(ctx, "gemini")
         for (p in PROVIDERS) {
             val key = apiKey(ctx, p)
             val real = app.jarvis.assistant.ai.KeyKind.detect(key) ?: continue
