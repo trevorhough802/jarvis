@@ -153,7 +153,7 @@ object Bubble {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downRawX = e.rawX; downRawY = e.rawY; startX = p.x; startY = p.y; dragging = false; overTarget = false
-                v.pressed = true
+                v.held = true
             }
             MotionEvent.ACTION_MOVE -> {
                 val dx = e.rawX - downRawX; val dy = e.rawY - downRawY
@@ -170,7 +170,7 @@ object Bubble {
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                v.pressed = false
+                v.held = false
                 if (!dragging) {
                     if (e.actionMasked == MotionEvent.ACTION_UP) openApp(ctx)
                 } else if (overTarget) {
@@ -241,7 +241,7 @@ private fun alpha(c: Int, a: Float) = (c and 0x00FFFFFF) or ((a.coerceIn(0f, 1f)
 /** The round bubble: a small glowing core with a ring of bars that moves with the voice. */
 @SuppressLint("ViewConstructor")
 internal class BubbleView(ctx: Context) : View(ctx) {
-    var pressed = false
+    var held = false
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var last = SystemClock.elapsedRealtime()
     private var t = 0f
@@ -269,7 +269,7 @@ internal class BubbleView(ctx: Context) : View(ctx) {
         }
         level += (target - level) * (1f - exp(-16f * dt))
         spin += dt * if (phase == Phase.THINKING) 360f else 30f
-        scale += ((if (pressed) 0.9f else 1f) - scale) * (1f - exp(-20f * dt))
+        scale += ((if (held) 0.9f else 1f) - scale) * (1f - exp(-20f * dt))
 
         val cx = width / 2f; val cy = height / 2f
         val r = width / 2f * 0.96f * scale
