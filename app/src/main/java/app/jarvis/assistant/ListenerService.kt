@@ -297,7 +297,9 @@ class ListenerService : Service() {
             val pipe = try { ParcelFileDescriptor.createPipe() } catch (e: Exception) { null }
             if (pipe == null) { hearCommand(CommandListener.Source.MIC, preroll, wl, true); return }
             feed = AudioFeed(pipe[1], preroll)
-            commands.listen(pipe[0]) { o -> try { pipe[0].close() } catch (_: Exception) {}; onOutcome(o) }
+            commands.listen(pipe[0], onEndOfAudio = { feed?.close() }) { o ->
+                try { pipe[0].close() } catch (_: Exception) {}; onOutcome(o)
+            }
         } else {
             // Hand the microphone over: release ours, and only start the recognizer once it's really free.
             paused = true
@@ -305,7 +307,7 @@ class ListenerService : Service() {
             val startWhenFree = object : Runnable {
                 override fun run() {
                     if (micOpen && SystemClock.elapsedRealtime() - started < 1500) { main.postDelayed(this, 50); return }
-                    commands.listen(null, onOutcome)
+                    commands.listen(null, onResult = onOutcome)
                 }
             }
             main.postDelayed(startWhenFree, 100)
