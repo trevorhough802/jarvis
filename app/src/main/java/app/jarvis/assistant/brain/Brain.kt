@@ -59,6 +59,9 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
     private var pending: Pending? = null
     private var lastCommand = ""
 
+    /** Called the moment the wake word is heard: get the AI connection ready while the command is spoken. */
+    fun warmUp() { kotlin.concurrent.thread(name = "jarvis-warmup", isDaemon = true) { try { ai.warmUp() } catch (_: Exception) {} } }
+
     suspend fun handle(raw: String): Reply {
         val text = Parsers.clean(raw)
         if (text.isEmpty()) return Reply("Yes, sir?", followUp = true)
@@ -92,7 +95,8 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
         // 3. The AI brain.
         if (online && ai.hasKey()) {
             val hint = route?.let { "skill ${it.first.id} with input \"${it.second}\"" }
-            val answer = ai.agent(text, Agent.instructions(SkillRegistry.skills, learned.all(), facts(), hint), Agent.tools) { name, args ->
+            val answer = ai.agent(text, Agent.instructions(SkillRegistry.skills, learned.all(), facts(), null), Agent.tools,
+                note = hint?.let { "The offline matcher guessed: $it. Use it only if it fits the request." }) { name, args ->
                 withContext(Dispatchers.Main) {
                     try { runTool(name, args, text) } catch (e: Exception) { "Error: ${e.message ?: e.javaClass.simpleName}" }
                 }
