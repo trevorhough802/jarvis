@@ -26,8 +26,16 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,15 +43,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,11 +59,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -105,7 +106,7 @@ class CameraActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         auto = Prefs.getBool(this, PREF_AUTO, true)
         hasPermission = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        setContent { Screen() }
+        setContent { JarvisTheme { Screen() } }
         if (!hasPermission) askPermission.launch(Manifest.permission.CAMERA)
         watch()
     }
@@ -230,64 +231,95 @@ class CameraActivity : ComponentActivity() {
                 PreviewView(c).also { previewView = it; if (hasPermission) bindCamera() }
             }, modifier = Modifier.fillMaxSize())
 
-            // HUD overlay: corner brackets, a scanning line while Jarvis is looking.
+            // Viewfinder: soft rounded corner marks, and a gentle scanning sweep while Jarvis is looking.
             Box(Modifier.fillMaxSize().drawBehind {
-                val k = 36.dp.toPx(); val w = 2.dp.toPx(); val m = 24.dp.toPx()
-                val top = size.height * 0.16f; val bottom = size.height * 0.66f
-                val c = accent.copy(alpha = 0.9f)
-                drawLine(c, Offset(m, top), Offset(m + k, top), w); drawLine(c, Offset(m, top), Offset(m, top + k), w)
-                drawLine(c, Offset(size.width - m, top), Offset(size.width - m - k, top), w); drawLine(c, Offset(size.width - m, top), Offset(size.width - m, top + k), w)
-                drawLine(c, Offset(m, bottom), Offset(m + k, bottom), w); drawLine(c, Offset(m, bottom), Offset(m, bottom - k), w)
-                drawLine(c, Offset(size.width - m, bottom), Offset(size.width - m - k, bottom), w); drawLine(c, Offset(size.width - m, bottom), Offset(size.width - m, bottom - k), w)
-                drawCircle(c.copy(alpha = 0.5f), 18.dp.toPx(), Offset(size.width / 2, (top + bottom) / 2), style = Stroke(1.dp.toPx()))
+                val k = 28.dp.toPx(); val w = 2.5.dp.toPx(); val m = 28.dp.toPx(); val rr = 14.dp.toPx()
+                val top = size.height * 0.17f; val bottom = size.height * 0.64f
+                val c = accent.copy(alpha = 0.95f)
+                val st = Stroke(w, cap = StrokeCap.Round)
+                fun corner(x: Float, y: Float, sx: Float, sy: Float) {
+                    val path = Path().apply {
+                        moveTo(x, y + sy * k)
+                        lineTo(x, y + sy * rr)
+                        quadraticTo(x, y, x + sx * rr, y)
+                        lineTo(x + sx * k, y)
+                    }
+                    drawPath(path, c, style = st)
+                }
+                corner(m, top, 1f, 1f); corner(size.width - m, top, -1f, 1f)
+                corner(m, bottom, 1f, -1f); corner(size.width - m, bottom, -1f, -1f)
                 if (thinking) {
                     val ly = top + (bottom - top) * y
-                    drawLine(c.copy(alpha = 0.7f), Offset(m, ly), Offset(size.width - m, ly), 1.5.dp.toPx())
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.22f)), startY = ly - 60.dp.toPx(), endY = ly),
+                        topLeft = Offset(m, ly - 60.dp.toPx()), size = androidx.compose.ui.geometry.Size(size.width - 2 * m, 60.dp.toPx())
+                    )
+                    drawLine(c.copy(alpha = 0.8f), Offset(m, ly), Offset(size.width - m, ly), 1.dp.toPx())
                 }
             })
+            // Darken the top and bottom so the controls stay readable over any scene.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                0f to Color.Black.copy(alpha = 0.55f), 0.18f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f)
+            )))
 
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("J.A.R.V.I.S. LENS", color = Hud.Cyan, fontFamily = FontFamily.Monospace, fontSize = 18.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        Modifier.weight(1f, fill = false).clip(Shapes.Pill).background(Color.Black.copy(alpha = 0.45f))
+                            .border(0.5.dp, Hud.GlassEdge, Shapes.Pill).padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusDot(accent, 8.dp)
                         Text(when {
-                            thinking -> "ANALYZING"
-                            phase == Status.Phase.LISTENING -> "LISTENING"
-                            phase == Status.Phase.SPEAKING -> "SPEAKING"
-                            auto -> "AUTO · I'LL DESCRIBE WHAT YOU POINT AT"
-                            else -> "ON REQUEST · ASK ME ANYTHING"
-                        }, color = accent, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp)
+                            thinking -> "Analyzing"
+                            phase == Status.Phase.LISTENING -> "Listening"
+                            phase == Status.Phase.SPEAKING -> "Speaking"
+                            auto -> "Auto \u00b7 describes what you point at"
+                            else -> "Ask me anything"
+                        }, style = Type.Footnote.copy(fontWeight = FontWeight.SemiBold), color = Hud.Text, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 8.dp))
                     }
-                    TextButton(onClick = { back = !back; bindCamera() }) { Text("⟲", color = Hud.Cyan, fontSize = 22.sp) }
-                    TextButton(onClick = { finish() }) { Text("✕", color = Hud.Cyan, fontSize = 22.sp) }
+                    Spacer(Modifier.weight(0.01f))
+                    CircleButton(Icons.Flip, { back = !back; bindCamera() }, size = 42.dp, description = "Flip camera",
+                        modifier = Modifier.padding(start = 10.dp))
+                    CircleButton(Icons.Close, { finish() }, size = 42.dp, description = "Close", modifier = Modifier.padding(start = 10.dp))
                 }
                 Spacer(Modifier.weight(1f))
-                val shown = if (phase == Status.Phase.LISTENING && partial.isNotBlank()) "YOU: $partial" else caption
+                val shown = if (phase == Status.Phase.LISTENING && partial.isNotBlank()) partial else caption
                 if (shown.isNotBlank()) {
-                    Text(shown, color = Color.White, fontSize = 16.sp, maxLines = 6, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                            .background(Hud.Bg.copy(alpha = 0.72f), RoundedCornerShape(6.dp)).padding(14.dp))
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(Shapes.Card).background(Color.Black.copy(alpha = 0.6f))
+                            .border(0.5.dp, Hud.GlassEdge, Shapes.Card).padding(horizontal = 18.dp, vertical = 14.dp)
+                    ) {
+                        Text(if (phase == Status.Phase.LISTENING && partial.isNotBlank()) "YOU" else "JARVIS",
+                            style = Type.Eyebrow.copy(fontSize = Type.Caption.fontSize), color = accent)
+                        Text(shown, style = Type.Body.copy(fontSize = Type.Headline.fontSize, lineHeight = Type.Headline.lineHeight),
+                            color = Hud.Text, maxLines = 6, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                    }
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LensButton(if (auto) "AUTO" else "ON REQUEST", Modifier.weight(1f)) {
+                // Controls: auto toggle, a big shutter-style Describe button, and Ask.
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top
+                ) {
+                    CircleButton(Icons.Auto, {
                         auto = !auto; Prefs.putBool(this@CameraActivity, PREF_AUTO, auto)
+                    }, label = if (auto) "Auto" else "On request", active = auto)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(74.dp).clip(CircleShape).border(3.dp, Color.White.copy(alpha = if (busy) 0.4f else 0.95f), CircleShape)
+                                .padding(6.dp).clip(CircleShape).background(if (busy) Hud.Amber else Color.White)
+                                .clickable(enabled = !busy) { lifecycleScope.launch { describe(null) } },
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Sparkle, "Describe", tint = Hud.Bg, modifier = Modifier.size(26.dp)) }
+                        Text("Describe", style = Type.Caption, color = Hud.Text, modifier = Modifier.padding(top = 7.dp))
                     }
-                    LensButton("DESCRIBE", Modifier.weight(1f), enabled = !busy) { lifecycleScope.launch { describe(null) } }
-                    LensButton("ASK", Modifier.weight(1f), enabled = ListenerService.isRunning) {
+                    CircleButton(Icons.Mic, {
                         startService(Intent(this@CameraActivity, ListenerService::class.java).setAction(ListenerService.ACTION_TEST))
-                    }
+                    }, label = "Ask", enabled = ListenerService.isRunning)
                 }
             }
         }
-    }
-
-    @Composable
-    private fun LensButton(label: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-        OutlinedButton(
-            onClick = onClick, enabled = enabled, modifier = modifier.height(50.dp), shape = RoundedCornerShape(4.dp),
-            border = BorderStroke(1.dp, Hud.Cyan.copy(alpha = if (enabled) 0.8f else 0.3f)),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = Hud.Bg.copy(alpha = 0.6f), contentColor = Hud.Cyan),
-        ) { Text(label, fontFamily = FontFamily.Monospace, fontSize = 12.sp, letterSpacing = 2.sp, maxLines = 1) }
     }
 
     companion object {

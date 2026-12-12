@@ -223,12 +223,12 @@ object Bubble {
 
 /** Colors match the main screen (see ui/Hud.kt). */
 private fun phaseColor(p: Phase) = when (p) {
-    Phase.OFF -> 0xFF5B6B78.toInt()
-    Phase.IDLE -> 0xFF3FD8FF.toInt()
-    Phase.LISTENING -> 0xFFBDF4FF.toInt()
-    Phase.THINKING -> 0xFFFFB547.toInt()
-    Phase.SPEAKING -> 0xFF3FD8FF.toInt()
-    Phase.ERROR -> 0xFFFF5A6A.toInt()
+    Phase.OFF -> 0xFF5A6470.toInt()
+    Phase.IDLE -> 0xFF4CD3FF.toInt()
+    Phase.LISTENING -> 0xFFB9F0FF.toInt()
+    Phase.THINKING -> 0xFFFFB84D.toInt()
+    Phase.SPEAKING -> 0xFF4CD3FF.toInt()
+    Phase.ERROR -> 0xFFFF5D5D.toInt()
 }
 
 private fun mix(a: Int, b: Int, t: Float): Int {
@@ -272,37 +272,50 @@ internal class BubbleView(ctx: Context) : View(ctx) {
         scale += ((if (held) 0.9f else 1f) - scale) * (1f - exp(-20f * dt))
 
         val cx = width / 2f; val cy = height / 2f
-        val r = width / 2f * 0.96f * scale
+        val rr = width / 2f * 0.86f
         c.save(); c.scale(scale, scale, cx, cy)
-        // Dark disc with a glow.
-        paint.style = Paint.Style.FILL
-        paint.shader = null; paint.color = 0xF002070D.toInt()
-        c.drawCircle(cx, cy, r / scale, paint)
-        val coreR = r / scale * (0.34f + 0.04f * sin(t * 1.6f) + 0.12f * level)
-        paint.shader = RadialGradient(cx, cy, coreR, intArrayOf(Color.WHITE, color, alpha(color, 0.12f), 0), floatArrayOf(0f, 0.35f, 0.75f, 1f), Shader.TileMode.CLAMP)
+        // Soft shadow so the bubble lifts off any app behind it.
+        paint.style = Paint.Style.FILL; paint.color = Color.BLACK
+        paint.shader = RadialGradient(cx, cy + rr * 0.08f, width / 2f, intArrayOf(0x66000000, 0), floatArrayOf(0.75f, 1f), Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy + rr * 0.08f, width / 2f, paint)
+        // Dark glass disc with a faint top sheen and a hairline edge.
+        paint.shader = null; paint.color = 0xF00B0F14.toInt()
+        c.drawCircle(cx, cy, rr, paint)
+        paint.color = Color.BLACK
+        paint.shader = android.graphics.LinearGradient(cx, cy - rr, cx, cy, 0x1FFFFFFF, 0, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, rr, paint)
+        paint.shader = null
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = rr * 0.025f; paint.color = 0x2EFFFFFF
+        c.drawCircle(cx, cy, rr, paint)
+        paint.style = Paint.Style.FILL; paint.color = Color.BLACK
+
+        // Glowing core.
+        val coreR = rr * (0.36f + 0.03f * sin(t * 1.4f) + 0.12f * level)
+        paint.shader = RadialGradient(cx, cy, coreR, intArrayOf(Color.WHITE, mix(Color.WHITE, color, 0.55f), alpha(color, 0.3f), 0),
+            floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP)
         c.drawCircle(cx, cy, coreR, paint)
         paint.shader = null
 
         // Ring of voice bars.
-        val rr = r / scale
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
-        paint.strokeWidth = rr * 0.06f
-        paint.color = alpha(color, 0.9f)
-        val n = 24
+        paint.strokeWidth = rr * 0.05f
+        paint.color = alpha(color, 0.85f * (0.25f + 0.75f * (level * 4f).coerceAtMost(1f)))
+        val n = 28
         for (i in 0 until n) {
             val ang = (i * 2 * PI / n).toFloat()
             val shape = 0.35f + 0.65f * abs(sin(i * 0.9f + t * 8f) * sin(i * 0.37f - t * 5.3f))
-            val r1 = rr * 0.58f
-            val r2 = r1 + rr * 0.05f + rr * 0.3f * level * shape
+            val r1 = rr * 0.56f
+            val r2 = r1 + rr * 0.03f + rr * 0.26f * level * shape
             c.drawLine(cx + r1 * cos(ang), cy + r1 * sin(ang), cx + r2 * cos(ang), cy + r2 * sin(ang), paint)
         }
-        // Outer ring, with a spinning gap (fast and amber while thinking).
-        paint.strokeWidth = rr * 0.05f
-        paint.strokeCap = Paint.Cap.BUTT
-        paint.color = alpha(color, 0.85f)
-        val o = rr * 0.92f
-        c.drawArc(cx - o, cy - o, cx + o, cy + o, spin, 280f, false, paint)
+        // Thin accent ring with a spinning bright arc (fast and amber while thinking).
+        paint.strokeWidth = rr * 0.035f
+        val o = rr * 0.9f
+        paint.color = alpha(color, 0.25f)
+        c.drawCircle(cx, cy, o, paint)
+        paint.color = alpha(color, 0.95f)
+        c.drawArc(cx - o, cy - o, cx + o, cy + o, spin, if (phase == Phase.THINKING) 110f else 60f, false, paint)
         c.restore()
         if (isAttachedToWindow) postInvalidateOnAnimation()
     }
@@ -321,18 +334,20 @@ internal class CloseTarget(ctx: Context) : View(ctx) {
         grow += ((if (hot) 1f else 0f) - grow) * 0.3f
         val cx = width / 2f; val cy = height / 2f
         // Fade from the bottom edge so the X stands out over any app.
-        paint.style = Paint.Style.FILL
+        paint.style = Paint.Style.FILL; paint.color = Color.BLACK
         paint.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), 0, 0x99000000.toInt(), Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         paint.shader = null
-        val r = Bubble.dp(context, 30) * (1f + 0.25f * grow) * appear
-        paint.color = if (hot) 0xE6FF5A6A.toInt() else 0xCC1B232B.toInt()
+        val r = Bubble.dp(context, 28) * (1f + 0.22f * grow) * appear
+        paint.color = mix(0xD91C232C.toInt(), 0xF2FF5D5D.toInt(), grow)
         c.drawCircle(cx, cy, r, paint)
         paint.style = Paint.Style.STROKE
+        paint.strokeWidth = Bubble.dp(context, 1).toFloat() * 0.6f
+        paint.color = 0x33FFFFFF
+        c.drawCircle(cx, cy, r, paint)
         paint.strokeWidth = Bubble.dp(context, 2).toFloat()
         paint.color = 0xFFFFFFFF.toInt()
-        c.drawCircle(cx, cy, r, paint)
-        val k = r * 0.35f
+        val k = r * 0.3f
         paint.strokeCap = Paint.Cap.ROUND
         c.drawLine(cx - k, cy - k, cx + k, cy + k, paint)
         c.drawLine(cx - k, cy + k, cx + k, cy - k, paint)

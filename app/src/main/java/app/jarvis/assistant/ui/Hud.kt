@@ -29,15 +29,29 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Colors of the Jarvis interface. */
+/** Colors of the Jarvis interface. The accent (cyan) is Jarvis's identity; everything else stays quiet. */
 object Hud {
-    val Bg = Color(0xFF02070D)
-    val Panel = Color(0xFF071521)
-    val Cyan = Color(0xFF3FD8FF)
-    val Ice = Color(0xFFBDF4FF)
-    val Amber = Color(0xFFFFB547)
-    val Red = Color(0xFFFF5A6A)
-    val Dim = Color(0xFF5B6B78)
+    // Surfaces, darkest to lightest
+    val Bg = Color(0xFF05070A)
+    val Surface = Color(0xFF0D1117)
+    val Raised = Color(0xFF161C24)
+    val Track = Color(0xFF262E39)
+    val Glass = Color(0x14FFFFFF)
+    val GlassEdge = Color(0x1FFFFFFF)
+    val Hairline = Color(0x17FFFFFF)
+    val Panel = Surface
+    // Text
+    val Text = Color(0xFFF2F5F8)
+    val Text2 = Color(0xFF8E98A5)
+    val Text3 = Color(0xFF5A6470)
+    // Accents
+    val Cyan = Color(0xFF4CD3FF)
+    val Ice = Color(0xFFB9F0FF)
+    val Amber = Color(0xFFFFB84D)
+    val Red = Color(0xFFFF5D5D)
+    val Green = Color(0xFF34D17A)
+    val Yellow = Color(0xFFFFD35C)
+    val Dim = Color(0xFF5A6470)
 
     fun color(p: Phase) = when (p) {
         Phase.OFF -> Dim
@@ -120,60 +134,61 @@ private fun DrawScope.drawHud(a: HudAnim) {
     val r = min(size.width, size.height) / 2f
     val col = a.color
     val p = a.power
-    val breathe = 0.5f + 0.5f * sin(a.t * 1.6f)
+    val breathe = 0.5f + 0.5f * sin(a.t * 1.4f)
     val u = r / 160f // line widths scale with the size of the drawing
 
-    // Soft glow behind everything.
+    // Soft bloom: a wide faint halo plus a tighter, brighter one.
     drawCircle(
-        Brush.radialGradient(
-            listOf(col.copy(alpha = 0.22f * p + 0.1f * a.talk * a.speak), Color.Transparent),
-            center = c, radius = r * 0.95f
-        ), radius = r * 0.95f, center = c
+        Brush.radialGradient(listOf(col.copy(alpha = 0.10f * p + 0.06f * a.talk * a.speak), Color.Transparent), center = c, radius = r),
+        radius = r, center = c
+    )
+    drawCircle(
+        Brush.radialGradient(listOf(col.copy(alpha = 0.22f * p), Color.Transparent), center = c, radius = r * 0.55f),
+        radius = r * 0.55f, center = c
     )
 
-    // Outer tick ring, slowly turning.
+    // Outer hairline tick ring, slowly turning. Majors every 30 degrees.
     rotate(a.ringA, c) {
-        val n = 90
+        val n = 120
         for (i in 0 until n) {
-            val major = i % 6 == 0
+            val major = i % 10 == 0
             val ang = (i * 2 * PI / n).toFloat()
-            val r1 = r * 0.93f
-            val r2 = r * (if (major) 0.87f else 0.90f)
+            val r1 = r * 0.94f
+            val r2 = r * (if (major) 0.885f else 0.915f)
             drawLine(
-                col.copy(alpha = (if (major) 0.8f else 0.35f) * p),
+                col.copy(alpha = (if (major) 0.55f else 0.16f) * p),
                 Offset(c.x + r1 * cos(ang), c.y + r1 * sin(ang)), Offset(c.x + r2 * cos(ang), c.y + r2 * sin(ang)),
-                strokeWidth = (if (major) 3f else 1.5f) * u / 2f
+                strokeWidth = (if (major) 1.4f else 0.8f) * u, cap = StrokeCap.Round
             )
         }
     }
 
-    // Segmented arcs.
-    val arcR = r * 0.80f
+    // Three long, fine arcs.
     rotate(a.ringB, c) {
-        val segs = listOf(0f to 70f, 85f to 25f, 125f to 95f, 235f to 40f, 290f to 55f)
-        for ((start, sweep) in segs) arc(col.copy(alpha = 0.75f * p), arcR, start, sweep, 2f * u)
+        for ((start, sweep) in listOf(10f to 96f, 130f to 84f, 238f to 102f)) arc(col.copy(alpha = 0.45f * p), r * 0.80f, start, sweep, 1.1f * u)
     }
+    // Faint dotted inner ring.
     rotate(-a.ringA * 1.7f, c) {
-        for (i in 0 until 24) arc(col.copy(alpha = 0.4f * p), r * 0.72f, i * 15f, 9f, 1f * u)
+        for (i in 0 until 48) arc(col.copy(alpha = 0.22f * p), r * 0.71f, i * 7.5f, 2.2f, 1f * u)
     }
 
-    // Thinking: a bright scanner sweeping around plus three orbiting particles with tails.
+    // Thinking: a bright comet sweeping around plus three orbiting particles with tails.
     if (a.think > 0.01f) {
         val k = a.think
         rotate(a.ringC, c) {
             drawArc(
-                Brush.sweepGradient(listOf(Color.Transparent, Hud.Amber.copy(alpha = 0.9f * k)), c),
-                0f, 110f, false, topLeft = Offset(c.x - r * 0.64f, c.y - r * 0.64f), size = Size(r * 1.28f, r * 1.28f),
-                style = Stroke(5f * u, cap = StrokeCap.Round)
+                Brush.sweepGradient(listOf(Color.Transparent, Hud.Amber.copy(alpha = 0.95f * k)), c),
+                0f, 120f, false, topLeft = Offset(c.x - r * 0.62f, c.y - r * 0.62f), size = Size(r * 1.24f, r * 1.24f),
+                style = Stroke(2.6f * u, cap = StrokeCap.Round)
             )
         }
         for (j in 0 until 3) {
             val base = a.t * (2.4f + j * 0.7f) * (if (j == 1) -1 else 1) + j * 2.1f
-            val orbit = r * (0.52f + j * 0.05f)
-            for (tail in 0 until 8) {
-                val ang = base - tail * 0.08f * (if (j == 1) -1 else 1)
+            val orbit = r * (0.50f + j * 0.05f)
+            for (tail in 0 until 10) {
+                val ang = base - tail * 0.06f * (if (j == 1) -1 else 1)
                 drawCircle(
-                    Hud.Amber.copy(alpha = k * (1f - tail / 8f) * 0.9f), radius = 2.5f * u * (1f - tail / 10f),
+                    Hud.Amber.copy(alpha = k * (1f - tail / 10f) * 0.85f), radius = 1.8f * u * (1f - tail / 12f),
                     center = Offset(c.x + orbit * cos(ang), c.y + orbit * sin(ang))
                 )
             }
@@ -183,10 +198,10 @@ private fun DrawScope.drawHud(a: HudAnim) {
     // Listening: ripples that grow louder with your voice.
     if (a.listen > 0.01f) {
         for (i in 0 until 3) {
-            val ph = ((a.t * 0.9f + i / 3f) % 1f)
+            val ph = ((a.t * 0.8f + i / 3f) % 1f)
             drawCircle(
-                Hud.Ice.copy(alpha = a.listen * (1f - ph) * (0.25f + 0.6f * a.voice)),
-                radius = r * (0.36f + ph * 0.5f), center = c, style = Stroke(u * (1f + 2f * a.voice))
+                Hud.Ice.copy(alpha = a.listen * (1f - ph) * (0.18f + 0.5f * a.voice)),
+                radius = r * (0.36f + ph * 0.52f), center = c, style = Stroke(u * (0.8f + 1.6f * a.voice))
             )
         }
     }
@@ -194,7 +209,7 @@ private fun DrawScope.drawHud(a: HudAnim) {
     // Sound bars around the core: your voice while listening, Jarvis's voice while talking.
     val barMix = maxOf(a.listen, a.speak)
     if (barMix > 0.01f) {
-        val n = 72
+        val n = 90
         val level = a.listen * (0.08f + 0.92f * a.voice) + a.speak * a.talk
         for (i in 0 until n) {
             val ang = (i * 2 * PI / n).toFloat() - (PI / 2).toFloat()
@@ -202,25 +217,31 @@ private fun DrawScope.drawHud(a: HudAnim) {
             val len = r * 0.20f * level * shape * barMix
             val r1 = r * 0.40f
             drawLine(
-                col.copy(alpha = 0.85f * barMix),
+                col.copy(alpha = 0.8f * barMix),
                 Offset(c.x + r1 * cos(ang), c.y + r1 * sin(ang)),
                 Offset(c.x + (r1 + len + u) * cos(ang), c.y + (r1 + len + u) * sin(ang)),
-                strokeWidth = 1.8f * u, cap = StrokeCap.Round
+                strokeWidth = 1.3f * u, cap = StrokeCap.Round
             )
         }
     }
 
-    // Core.
-    val coreR = r * (0.27f + 0.015f * breathe + 0.04f * a.speak * a.talk + 0.03f * a.listen * a.voice)
+    // Core: a luminous glass sphere with a soft highlight.
+    val coreR = r * (0.26f + 0.012f * breathe + 0.04f * a.speak * a.talk + 0.03f * a.listen * a.voice)
     drawCircle(
         Brush.radialGradient(
-            listOf(Color.White.copy(alpha = 0.95f * p), col.copy(alpha = 0.85f * p), col.copy(alpha = 0.15f * p), Color.Transparent),
+            0f to Color.White.copy(alpha = 0.95f * p), 0.28f to lerp(Color.White, col, 0.55f).copy(alpha = 0.9f * p),
+            0.7f to col.copy(alpha = 0.35f * p), 1f to Color.Transparent,
             center = c, radius = coreR
         ), radius = coreR, center = c
     )
-    drawCircle(col.copy(alpha = 0.9f * p), radius = r * 0.33f, center = c, style = Stroke(1.3f * u))
+    drawCircle(
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f * p), Color.Transparent),
+            center = Offset(c.x - coreR * 0.3f, c.y - coreR * 0.35f), radius = coreR * 0.5f),
+        radius = coreR * 0.5f, center = Offset(c.x - coreR * 0.3f, c.y - coreR * 0.35f)
+    )
+    drawCircle(col.copy(alpha = 0.55f * p), radius = r * 0.33f, center = c, style = Stroke(0.9f * u))
     rotate(-a.ringC * 0.5f, c) {
-        for (i in 0 until 6) arc(col.copy(alpha = 0.7f * p), r * 0.36f, i * 60f + 8f, 40f, 1.5f * u)
+        for (i in 0 until 4) arc(col.copy(alpha = 0.6f * p), r * 0.36f, i * 90f + 12f, 54f, 1.2f * u)
     }
 }
 
@@ -228,6 +249,6 @@ private fun DrawScope.arc(color: Color, radius: Float, start: Float, sweep: Floa
     drawArc(
         color, start, sweep, false,
         topLeft = Offset(center.x - radius, center.y - radius), size = Size(radius * 2, radius * 2),
-        style = Stroke(width, cap = StrokeCap.Butt)
+        style = Stroke(width, cap = StrokeCap.Round)
     )
 }

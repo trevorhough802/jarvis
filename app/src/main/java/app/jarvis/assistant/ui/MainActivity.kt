@@ -24,7 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -81,12 +84,7 @@ class MainActivity : ComponentActivity() {
         if (intent?.getStringExtra(Conversation.EXTRA_OPEN) == "chat") openChat = true
         handleTalk(intent)
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Hud.Cyan, onPrimary = Hud.Bg, background = Hud.Bg, surface = Hud.Bg,
-                    surfaceVariant = Hud.Panel, surfaceContainerHighest = Hud.Panel,
-                )
-            ) {
+            JarvisTheme {
                 Surface(Modifier.fillMaxSize(), color = Hud.Bg) { Screen(resumeTick) }
             }
         }
@@ -227,53 +225,68 @@ class MainActivity : ComponentActivity() {
         }
 
         Column(
-            Modifier.fillMaxSize().background(Hud.Bg).verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            Modifier.fillMaxSize().background(Hud.Bg).systemBarsPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { showSystems = false }) { Text("‹ BACK", color = Hud.Cyan, fontFamily = FontFamily.Monospace) }
-                Spacer(Modifier.weight(1f))
-                Text("SYSTEMS", color = Hud.Cyan, fontFamily = FontFamily.Monospace, letterSpacing = 4.sp, fontSize = 18.sp)
+            Column {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircleButton(Icons.Back, { showSystems = false }, size = 40.dp, description = "Back")
+                }
+                Text("Systems", style = Type.LargeTitle, color = Hud.Text, modifier = Modifier.padding(start = 4.dp, top = 14.dp))
             }
+
             VersionCard(updateStatus)
 
-            // ---- Diagnostics
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Diagnostics", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                    Text(if (running) state else "Jarvis is off", fontSize = 16.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = togglePower) { Text(if (running) "Turn off" else "Turn on") }
-                        if (running) OutlinedButton(onClick = talkNow) { Text("Talk now (skip wake word)") }
+            // ---- Status and diagnostics
+            Section("Status") {
+                ToggleRow("Jarvis", if (running) state.ifBlank { "Running" } else "Off", running) { togglePower() }
+                if (running) {
+                    Hairline()
+                    ListRow("Talk now", "Skip the wake word", onClick = talkNow) { Icon(Icons.Mic, null, tint = Hud.Cyan, modifier = Modifier.size(20.dp)) }
+                }
+                if (problem.isNotBlank()) { Hairline(); ListRow("Problem", problem, leading = { Icon(Icons.Alert, null, tint = Hud.Red, modifier = Modifier.size(20.dp)) }) }
+                if (aiProblem.isNotBlank()) { Hairline(); ListRow("AI problem", aiProblem, leading = { Icon(Icons.Alert, null, tint = Hud.Red, modifier = Modifier.size(20.dp)) }) }
+                if (running) {
+                    Hairline()
+                    Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Microphone", style = Type.Body, modifier = Modifier.weight(1f))
+                            Text("live", style = Type.Caption, color = Hud.Text3)
+                        }
+                        Meter(mic, Modifier.fillMaxWidth())
+                        Text("Should jump when you talk. If it stays flat, Jarvis can’t hear you.", style = Type.Footnote, color = Hud.Text3)
                     }
-                    if (problem.isNotBlank()) Text(problem, color = Color(0xFFF87171), fontSize = 14.sp)
-                    if (running) {
-                        Text("Microphone", fontSize = 13.sp, color = Color.Gray)
-                        LinearProgressIndicator(progress = { mic }, modifier = Modifier.fillMaxWidth().height(8.dp))
-                        Text("Should jump when you talk. If it stays flat, Jarvis can't hear you.", fontSize = 12.sp, color = Color.Gray)
-                        Text("Wake word detectors (best in the last 3 seconds)", fontSize = 13.sp, color = Color.Gray,
-                            modifier = Modifier.padding(top = 6.dp))
+                    Hairline()
+                    Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Wake word detectors", style = Type.Body)
                         detectors.forEachIndexed { i, name ->
                             val isKeyword = name == ListenerService.KEYWORD_LABEL
                             val v = if (isKeyword) best.lastOrNull() ?: 0f else best.getOrNull(i) ?: 0f
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(name, fontSize = 13.sp, modifier = Modifier.width(150.dp))
-                                if (isKeyword) Text(if (v > 0f) "heard \"Jarvis\"" else "waiting", fontSize = 13.sp,
-                                    color = if (v > 0f) Color(0xFF4ADE80) else Color.Gray)
-                                else LinearProgressIndicator(progress = { v }, modifier = Modifier.weight(1f).height(8.dp))
+                                Text(name, style = Type.Footnote, color = Hud.Text2, modifier = Modifier.width(130.dp))
+                                if (isKeyword) {
+                                    StatusDot(if (v > 0f) Hud.Green else Hud.Text3, 7.dp)
+                                    Text(if (v > 0f) "Heard “Jarvis”" else "Waiting", style = Type.Footnote,
+                                        color = if (v > 0f) Hud.Green else Hud.Text3, modifier = Modifier.padding(start = 6.dp))
+                                } else Meter(v, Modifier.weight(1f))
                             }
                         }
-                        engineErrors.forEach { (k, v) -> Text("$k failed to start: $v", color = Color(0xFFF87171), fontSize = 12.sp) }
+                        engineErrors.forEach { (k, v) -> Text("$k failed to start: $v", style = Type.Footnote, color = Hud.Red) }
                         Text(
-                            if (lastWakeAt == 0L) "Hasn't woken up yet. Say \"Jarvis\" and watch the bars."
+                            if (lastWakeAt == 0L) "Hasn’t woken up yet. Say “Jarvis” and watch the bars."
                             else "Last woke at " + java.text.SimpleDateFormat("h:mm:ss a", java.util.Locale.US).format(java.util.Date(lastWakeAt)) +
                                 " (by $lastWakeBy)",
-                            fontSize = 13.sp
+                            style = Type.Footnote, color = Hud.Text3
                         )
                     }
-                    if (heard.isNotBlank()) Text("You: $heard")
-                    if (reply.isNotBlank()) Text("Jarvis: $reply", color = MaterialTheme.colorScheme.primary)
-                    if (aiProblem.isNotBlank()) Text("AI problem: $aiProblem", color = Color(0xFFF87171), fontSize = 13.sp)
+                }
+                if (heard.isNotBlank() || reply.isNotBlank()) {
+                    Hairline()
+                    Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (heard.isNotBlank()) Text("You: $heard", style = Type.Subhead, color = Hud.Text2)
+                        if (reply.isNotBlank()) Text("Jarvis: $reply", style = Type.Subhead, color = Hud.Cyan)
+                    }
                 }
             }
 
@@ -290,32 +303,31 @@ class MainActivity : ComponentActivity() {
             VoiceCard()
 
             // ---- Sensitivity
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    var s by remember { mutableStateOf(Prefs.sensitivity(ctx)) }
-                    Text("Wake word sensitivity", fontWeight = FontWeight.SemiBold)
-                    Text("Higher wakes more easily but may trigger by mistake.", color = Color.Gray, fontSize = 13.sp)
-                    Slider(value = s, onValueChange = { s = it; Prefs.putFloat(ctx, "sensitivity", it) }, valueRange = 0.2f..0.9f)
+            Section("Wake word", footer = "Higher wakes more easily but may trigger by mistake.") {
+                var s by remember { mutableStateOf(Prefs.sensitivity(ctx)) }
+                Column(Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sensitivity", style = Type.Body, modifier = Modifier.weight(1f))
+                        Text("${(s * 100).toInt()}%", style = Type.Subhead, color = Hud.Text2)
+                    }
+                    JSlider(s, { s = it; Prefs.putFloat(ctx, "sensitivity", it) }, 0.2f..0.9f)
+                    Row {
+                        Text("Fewer false wakes", style = Type.Caption, color = Hud.Text3, modifier = Modifier.weight(1f))
+                        Text("Wakes more easily", style = Type.Caption, color = Hud.Text3)
+                    }
                 }
             }
 
             // ---- Updates
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Updates", fontWeight = FontWeight.SemiBold)
-                    Text("Jarvis updates itself automatically.", color = Color.Gray, fontSize = 13.sp)
-                    var token by remember { mutableStateOf(Prefs.updateToken(ctx)) }
-                    OutlinedTextField(
-                        value = token, onValueChange = { token = it },
-                        label = { Text("Update key (GitHub, read-only)") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true, modifier = Modifier.fillMaxWidth()
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { Prefs.setUpdateToken(ctx, token); scope.launch { Updater.checkNow(ctx) } }) { Text("Save") }
-                        OutlinedButton(onClick = { scope.launch { updateStatus = "Checking..."; Updater.checkNow(ctx) } }) { Text("Check now") }
+            Section("Updates", footer = "Jarvis updates itself automatically. The key lets it download new versions from your private repository.") {
+                var token by remember { mutableStateOf(Prefs.updateToken(ctx)) }
+                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    JTextField(token, { token = it }, "Update key (GitHub, read-only)", secret = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SecondaryButton("Save", { Prefs.setUpdateToken(ctx, token); scope.launch { Updater.checkNow(ctx) } })
+                        SecondaryButton("Check now", { scope.launch { updateStatus = "Checking..."; Updater.checkNow(ctx) } })
                     }
-                    Text(updateStatus, fontSize = 13.sp)
+                    if (updateStatus.isNotBlank()) Text(updateStatus, style = Type.Footnote, color = Hud.Text2)
                 }
             }
 
@@ -323,14 +335,20 @@ class MainActivity : ComponentActivity() {
             LearnedSkills(tick)
 
             // ---- Skills
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Skills (${SkillRegistry.skills.size})", fontWeight = FontWeight.SemiBold)
+            var showSkills by remember { mutableStateOf(false) }
+            Section("Built-in skills", footer = "Anything else goes to the AI.") {
+                ListRow("${SkillRegistry.skills.size} skills", if (showSkills) null else "See everything Jarvis can do offline",
+                    onClick = { showSkills = !showSkills }) {
+                    Text(if (showSkills) "Hide" else "Show", style = Type.Callout, color = Hud.Cyan)
+                }
+                if (showSkills) {
                     SkillRegistry.skills.groupBy { it.category.ifBlank { "Other" } }.toSortedMap().forEach { (category, list) ->
-                        Text(category, fontWeight = FontWeight.Medium, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
-                        list.forEach { Text("• ${it.name}: \"${it.description}\"", fontSize = 14.sp) }
+                        Hairline()
+                        Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(category, style = Type.Headline, modifier = Modifier.padding(bottom = 2.dp))
+                            list.forEach { Text("${it.name}  ·  “${it.description}”", style = Type.Footnote, color = Hud.Text2) }
+                        }
                     }
-                    Text("Anything else goes to the AI.", color = Color.Gray, fontSize = 13.sp)
                 }
             }
             Spacer(Modifier.height(40.dp))
@@ -341,20 +359,16 @@ class MainActivity : ComponentActivity() {
     private fun LearnedSkills(tick: Int) {
         val store = remember { LearnedStore(this) }
         var list by remember(tick) { mutableStateOf(store.all()) }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Learned skills (${list.size})", fontWeight = FontWeight.SemiBold)
-                Text("Things Jarvis taught himself with the AI. They run instantly and work offline. " +
-                    "Delete one if it does the wrong thing, or say \"Jarvis, forget the ... skill\".", color = Color.Gray, fontSize = 13.sp)
-                if (list.isEmpty()) Text("None yet. Ask Jarvis for something new and he'll learn it.", fontSize = 14.sp)
-                list.forEach { s ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(s.name, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            Text("\"${s.example}\" · used ${s.uses}×", fontSize = 12.sp, color = Color.Gray)
-                        }
-                        TextButton(onClick = { store.remove(s.id); list = store.all() }) { Text("Delete") }
-                    }
+        Section(
+            "Learned skills",
+            footer = "Things Jarvis taught himself with the AI. They run instantly and work offline. " +
+                "Delete one if it does the wrong thing, or say “Jarvis, forget the … skill”."
+        ) {
+            if (list.isEmpty()) ListRow("None yet", "Ask Jarvis for something new and he’ll learn it.")
+            list.forEachIndexed { i, s ->
+                if (i > 0) Hairline()
+                ListRow(s.name, "“${s.example}” · used ${s.uses}×") {
+                    TextAction("Delete", { store.remove(s.id); list = store.all() }, color = Hud.Red)
                 }
             }
         }
@@ -402,20 +416,17 @@ class MainActivity : ComponentActivity() {
     private fun Setup(onPerms: (Array<String>) -> Unit) {
         val items = setupItems(onPerms)
         if (items.all { it.second }) return
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Finish setup", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                items.forEach { (label, ok, fix) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (ok) "✓" else "○", color = if (ok) Color(0xFF4ADE80) else Color.Gray, modifier = Modifier.width(24.dp))
-                        Text(label, modifier = Modifier.weight(1f))
-                        if (!ok) TextButton(onClick = fix) { Text("Allow") }
-                    }
+        val done = items.count { it.second }
+        Section(
+            "Finish setup · $done of ${items.size}",
+            footer = "Jarvis Hands greyed out? Open Settings > Apps > Jarvis, tap ⋮ (top right) > Allow restricted settings, then try again.\n\n" +
+                "Samsung: also go to Settings > Battery > Background usage limits > Never sleeping apps, and add Jarvis."
+        ) {
+            items.forEachIndexed { i, (label, ok, fix) ->
+                if (i > 0) Hairline()
+                ListRow(label, leading = { CheckBadge(ok) }, titleColor = if (ok) Hud.Text2 else Hud.Text, onClick = if (ok) null else fix) {
+                    if (!ok) TextAction("Allow", fix)
                 }
-                Text("Jarvis Hands greyed out? Open Settings > Apps > Jarvis, tap ⋮ (top right) > Allow restricted settings, then try again.",
-                    color = Color.Gray, fontSize = 13.sp)
-                Text("Samsung: also go to Settings > Battery > Background usage limits > Never sleeping apps, and add Jarvis.",
-                    color = Color.Gray, fontSize = 13.sp)
             }
         }
     }
@@ -425,34 +436,35 @@ class MainActivity : ComponentActivity() {
         val ctx = this
         val isAssistant = remember { Recognizers.isAssistant(ctx) }
         val canOverlay = remember { Settings.canDrawOverlays(ctx) }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Phone assistant", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                if (isAssistant) {
-                    Text("✓ Jarvis is your phone's assistant.", color = Color(0xFF4ADE80))
-                    Text("Hold the side button (or swipe up from a bottom corner) to talk to Jarvis.", color = Color.Gray, fontSize = 13.sp)
-                } else {
-                    Text("Make Jarvis answer the side button and corner swipe, instead of Gemini or Bixby.", color = Color.Gray, fontSize = 13.sp)
-                    Button(onClick = {
+        Section(
+            "Phone assistant",
+            footer = if (isAssistant) "Hold the side button (or swipe up from a bottom corner) to talk to Jarvis. " +
+                "Samsung side button: Settings > Advanced features > Side button > Press and hold > Digital assistant."
+            else "Tap Digital assistant app, then Device assistance app, and pick Jarvis. " +
+                "Samsung side button: Settings > Advanced features > Side button > Press and hold > Digital assistant."
+        ) {
+            if (isAssistant) ListRow("Jarvis is your phone’s assistant", leading = { CheckBadge(true) })
+            else {
+                ListRow("Use Jarvis as the assistant", "Answer the side button and corner swipe instead of Gemini or Bixby")
+                Row(Modifier.padding(bottom = 14.dp)) {
+                    PrimaryButton("Make Jarvis my assistant", {
                         try { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
                         catch (_: Exception) { startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)) }
-                    }) { Text("Make Jarvis my assistant") }
-                    Text("Tap Digital assistant app, then Device assistance app, and pick Jarvis.", color = Color.Gray, fontSize = 13.sp)
+                    }, Modifier.fillMaxWidth())
                 }
-                Text("Samsung side button: Settings > Advanced features > Side button > Press and hold > Digital assistant.",
-                    color = Color.Gray, fontSize = 13.sp)
-
-                Text("Floating bubble", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.padding(top = 10.dp))
-                var on by remember { mutableStateOf(Bubble.enabled(ctx)) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Show Jarvis in a bubble over other apps", modifier = Modifier.weight(1f))
-                    Switch(checked = on, onCheckedChange = { on = it; Prefs.putBool(ctx, Bubble.PREF_ENABLED, it) })
-                }
-                Text("Drag it anywhere. Drop it on the X at the bottom to close it; it comes back next time you wake Jarvis. Tap it to open Jarvis.",
-                    color = Color.Gray, fontSize = 13.sp)
-                if (!canOverlay) TextButton(onClick = {
+            }
+        }
+        var on by remember { mutableStateOf(Bubble.enabled(ctx)) }
+        Section(
+            "Floating bubble",
+            footer = "Drag it anywhere. Drop it on the X at the bottom to close it; it comes back next time you wake Jarvis. Tap it to open Jarvis."
+        ) {
+            ToggleRow("Show over other apps", null, on) { on = it; Prefs.putBool(ctx, Bubble.PREF_ENABLED, it) }
+            if (!canOverlay) {
+                Hairline()
+                ListRow("Allow Jarvis to appear on top", onClick = {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                }) { Text("Allow Jarvis to appear on top") }
+                }) { Icon(Icons.Forward, null, tint = Hud.Text3, modifier = Modifier.size(16.dp)) }
             }
         }
     }
@@ -466,35 +478,46 @@ class MainActivity : ComponentActivity() {
             try { ctx.assets.open("changelog.txt").bufferedReader().readLines().filter { it.isNotBlank() } } catch (_: Exception) { emptyList() }
         }
         var checking by remember { mutableStateOf(false) }
+        var showChanges by remember { mutableStateOf(false) }
         val latest = Updater.latestCode
         val mine = BuildConfig.VERSION_CODE
         fun when_(iso: String): String = try {
             val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
             java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US).format(f.parse(iso)!!)
         } catch (_: Exception) { "" }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("About this version", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Hud.Cyan)
+        Section("This version") {
+            Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Jarvis ${BuildConfig.VERSION_NAME}", style = Type.Title2, color = Hud.Text)
                 val built = when_(BuildConfig.BUILD_TIME)
-                Text("Build $mine · code ${BuildConfig.GIT_SHA}" + (if (built.isNotBlank()) " · built $built" else "") +
-                    " · skills v${SkillRegistry.version}", color = Color.Gray, fontSize = 13.sp)
-                val (msg, color) = when {
-                    checking -> "Checking GitHub for the newest version..." to Color.Gray
-                    latest == 0 -> "Newest version not checked yet." to Color.Gray
-                    latest <= mine -> "✓ You have the newest version (0.1.$latest)." to Color(0xFF4ADE80)
-                    else -> "Newer version 0.1.$latest is out" + (when_(latestAt()).let { if (it.isNotBlank()) " ($it)" else "" }) +
-                        ". It installs by itself; see Updates below if it doesn't." to Color(0xFFFBBF24)
-                }
-                Text(msg, color = color, fontSize = 14.sp)
-                OutlinedButton(onClick = {
+                Text("Build $mine · ${BuildConfig.GIT_SHA}" + (if (built.isNotBlank()) " · $built" else "") +
+                    " · skills v${SkillRegistry.version}", style = Type.Footnote, color = Hud.Text3)
+            }
+            Hairline()
+            val (msg, color) = when {
+                checking -> "Checking for the newest version…" to Hud.Text2
+                latest == 0 -> "Newest version not checked yet" to Hud.Text2
+                latest <= mine -> "You’re up to date" to Hud.Green
+                else -> "Version 0.1.$latest is available" + (when_(latestAt()).let { if (it.isNotBlank()) " ($it)" else "" }) to Hud.Yellow
+            }
+            ListRow(msg, if (latest > mine && !checking) "It installs by itself. See Updates below if it doesn’t." else null, titleColor = color,
+                leading = { StatusDot(color) }) {
+                TextAction("Check", {
                     checking = true
                     scope.launch { Updater.checkNow(ctx); checking = false }
-                }) { Text("Check for newer version") }
-                if (changes.isNotEmpty()) {
-                    Text("What's in this version (newest first)", fontWeight = FontWeight.Medium, fontSize = 14.sp,
-                        modifier = Modifier.padding(top = 6.dp))
-                    changes.take(12).forEach { Text("• $it", fontSize = 13.sp) }
+                }, enabled = !checking)
+            }
+            if (changes.isNotEmpty()) {
+                Hairline()
+                ListRow("What’s new", onClick = { showChanges = !showChanges }) {
+                    Text(if (showChanges) "Hide" else "Show", style = Type.Callout, color = Hud.Cyan)
+                }
+                if (showChanges) Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    changes.take(12).forEach {
+                        Row {
+                            Box(Modifier.padding(top = 7.dp, end = 10.dp)) { StatusDot(Hud.Cyan.copy(alpha = 0.7f), 5.dp) }
+                            Text(it, style = Type.Subhead, color = Hud.Text2)
+                        }
+                    }
                 }
             }
         }
@@ -511,59 +534,58 @@ class MainActivity : ComponentActivity() {
         var saved by remember { mutableStateOf(false) }
         var saveMsg by remember { mutableStateOf("") }
         val aiScope = rememberCoroutineScope()
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("AI brain", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                Text("Pick the model Jarvis uses. If it fails, Jarvis tries the others that have a key.", color = Color.Gray, fontSize = 13.sp)
-                Prefs.PROVIDERS.forEach { p ->
-                    val hasKey = Prefs.apiKey(ctx, p).isNotBlank()
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = selected == p, onClick = {
-                            selected = p; Prefs.setSelectedProvider(ctx, p)
-                            editing = p; keyText = Prefs.apiKey(ctx, p); saved = false
-                        })
-                        Text(Prefs.PROVIDER_LABELS[p] ?: p, modifier = Modifier.weight(1f))
-                        Text(if (hasKey) "key saved" else "no key", color = if (hasKey) Color(0xFF4ADE80) else Color.Gray, fontSize = 12.sp)
-                    }
+        // "Connect": sign in on the provider's own site, copy the key it shows, come back and tap Paste.
+        // Google, OpenAI and Anthropic don't let other apps use an account login directly.
+        val keyPage = mapOf(
+            "gemini" to "https://aistudio.google.com/apikey",
+            "anthropic" to "https://console.anthropic.com/settings/keys",
+            "openai" to "https://platform.openai.com/api-keys",
+            "groq" to "https://console.groq.com/keys",
+        )
+        Section("AI brain", footer = "If the chosen AI fails, Jarvis tries the others that have a key.") {
+            Prefs.PROVIDERS.forEachIndexed { i, p ->
+                if (i > 0) Hairline()
+                val hasKey = Prefs.apiKey(ctx, p).isNotBlank()
+                ChoiceRow(Prefs.PROVIDER_LABELS[p] ?: p, selected == p, if (hasKey) "Connected" else "No key",
+                    if (hasKey) Hud.Green else Hud.Text3) {
+                    selected = p; Prefs.setSelectedProvider(ctx, p)
+                    editing = p; keyText = Prefs.apiKey(ctx, p); saved = false
                 }
-                Spacer(Modifier.height(6.dp))
-                // "Connect": sign in on the provider's own site, copy the key it shows, come back and tap Paste.
-                // Google, OpenAI and Anthropic don't let other apps use an account login directly.
-                val keyPage = mapOf(
-                    "gemini" to "https://aistudio.google.com/apikey",
-                    "anthropic" to "https://console.anthropic.com/settings/keys",
-                    "openai" to "https://platform.openai.com/api-keys",
-                    "groq" to "https://console.groq.com/keys",
-                )
-                var connectMsg by remember { mutableStateOf("") }
-                Button(onClick = {
-                    keyPage[selected]?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
-                    connectMsg = "Sign in, tap Create key, copy it, then come back and tap Paste my key."
-                }, modifier = Modifier.fillMaxWidth()) { Text("Connect ${Prefs.PROVIDER_LABELS[selected] ?: selected}") }
-                OutlinedButton(onClick = {
-                    val clip = getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
-                    val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim().orEmpty()
-                    val target = KeyKind.detect(pasted)
-                    connectMsg = if (pasted.isBlank() || target == null) {
-                        "I didn't find a key on the clipboard. Copy the key on the website first."
-                    } else {
-                        Prefs.setApiKey(ctx, target, pasted)
-                        Prefs.setSelectedProvider(ctx, target)
-                        selected = target; editing = target; keyText = pasted
-                        getSystemService(android.content.ClipboardManager::class.java)?.clearPrimaryClip()
-                        "Connected to ${Prefs.PROVIDER_LABELS[target]}. Tap Test AI to check it."
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Paste my key") }
-                if (connectMsg.isNotBlank()) Text(connectMsg, fontSize = 13.sp)
-                Text("Or paste a key directly:", color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                OutlinedTextField(
-                    value = keyText, onValueChange = { keyText = it; saved = false },
-                    label = { Text("API key for ${Prefs.PROVIDER_LABELS[editing]}") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = {
+            }
+        }
+        var connectMsg by remember { mutableStateOf("") }
+        Section(
+            "Connect ${Prefs.PROVIDER_LABELS[selected] ?: selected}",
+            footer = "Connect opens the sign-in page. Create a key, copy it, then come back and tap Paste key."
+        ) {
+            Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PrimaryButton("Connect", {
+                        keyPage[selected]?.let { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }
+                        connectMsg = "Sign in, tap Create key, copy it, then come back and tap Paste key."
+                    }, Modifier.weight(1f))
+                    PrimaryButton("Paste key", {
+                        val clip = getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+                        val pasted = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()?.trim().orEmpty()
+                        val target = KeyKind.detect(pasted)
+                        connectMsg = if (pasted.isBlank() || target == null) {
+                            "I didn't find a key on the clipboard. Copy the key on the website first."
+                        } else {
+                            Prefs.setApiKey(ctx, target, pasted)
+                            Prefs.setSelectedProvider(ctx, target)
+                            selected = target; editing = target; keyText = pasted
+                            getSystemService(android.content.ClipboardManager::class.java)?.clearPrimaryClip()
+                            "Connected to ${Prefs.PROVIDER_LABELS[target]}. Tap Test to check it."
+                        }
+                    }, Modifier.weight(1f), color = Hud.Text)
+                }
+                if (connectMsg.isNotBlank()) Text(connectMsg, style = Type.Footnote, color = Hud.Text2)
+            }
+            Hairline()
+            Column(Modifier.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                JTextField(keyText, { keyText = it; saved = false }, "Or paste a key for ${Prefs.PROVIDER_LABELS[editing]}", secret = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SecondaryButton("Save key", {
                         // Put the key under the AI it actually belongs to, and switch to that AI.
                         val target = KeyKind.detect(keyText) ?: editing
                         Prefs.setApiKey(ctx, target, keyText)
@@ -572,30 +594,24 @@ class MainActivity : ComponentActivity() {
                             saveMsg = "Saved as a ${Prefs.PROVIDER_LABELS[target]} key and switched to it."
                         } else saveMsg = "Saved"
                         saved = true
-                    }) { Text("Save key") }
-                    val link = mapOf(
-                        "gemini" to "https://aistudio.google.com/apikey",
-                        "groq" to "https://console.groq.com/keys",
-                        "anthropic" to "https://console.anthropic.com/settings/keys",
-                        "openai" to "https://platform.openai.com/api-keys",
-                    )[editing]
-                    if (link != null) TextButton(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }) { Text("Get a key") }
+                    })
+                    val link = keyPage[editing]
+                    if (link != null) TextAction("Get a key", { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) })
                 }
-                if (saved) Text(saveMsg, color = Color(0xFF4ADE80), fontSize = 13.sp)
-                var testMsg by remember { mutableStateOf("") }
-                OutlinedButton(onClick = {
-                    testMsg = "Asking ${Prefs.PROVIDER_LABELS[Prefs.selectedProvider(ctx)]}..."
-                    aiScope.launch {
-                        val a = AiClient(ctx).ask("Reply with exactly: Jarvis online and ready.")
-                        testMsg = if (a.provider == "none") "Didn't work. ${AiClient.lastProblem}"
-                        else "Worked (${Prefs.PROVIDER_LABELS[a.provider]}): ${a.text}"
-                    }
-                }) { Text("Test AI") }
-                if (testMsg.isNotBlank()) Text(testMsg, fontSize = 13.sp)
+                if (saved) Text(saveMsg, style = Type.Footnote, color = Hud.Green)
             }
+            Hairline()
+            var testMsg by remember { mutableStateOf("") }
+            ListRow("Test the AI", testMsg.ifBlank { null }, onClick = {
+                testMsg = "Asking ${Prefs.PROVIDER_LABELS[Prefs.selectedProvider(ctx)]}…"
+                aiScope.launch {
+                    val a = AiClient(ctx).ask("Reply with exactly: Jarvis online and ready.")
+                    testMsg = if (a.provider == "none") "Didn't work. ${AiClient.lastProblem}"
+                    else "Worked (${Prefs.PROVIDER_LABELS[a.provider]}): ${a.text}"
+                }
+            }) { Icon(Icons.Sparkle, null, tint = Hud.Cyan, modifier = Modifier.size(20.dp)) }
         }
     }
-
     companion object {
         const val EXTRA_TALK = "talk"
     }
