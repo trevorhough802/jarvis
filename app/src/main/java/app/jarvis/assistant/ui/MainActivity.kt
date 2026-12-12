@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.weight(1f))
                 Text("SYSTEMS", color = Hud.Cyan, fontFamily = FontFamily.Monospace, letterSpacing = 4.sp, fontSize = 18.sp)
             }
-            Text("Version ${BuildConfig.VERSION_NAME} · skills v${SkillRegistry.version}", color = Color.Gray)
+            VersionCard(updateStatus)
 
             // ---- Diagnostics
             Card(Modifier.fillMaxWidth()) {
@@ -456,6 +456,51 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** "About this version": exactly which build is installed, what's in it, and whether a newer one exists. */
+    @Composable
+    private fun VersionCard(updateStatus: String) {
+        val ctx = this
+        val scope = rememberCoroutineScope()
+        val changes = remember {
+            try { ctx.assets.open("changelog.txt").bufferedReader().readLines().filter { it.isNotBlank() } } catch (_: Exception) { emptyList() }
+        }
+        var checking by remember { mutableStateOf(false) }
+        val latest = Updater.latestCode
+        val mine = BuildConfig.VERSION_CODE
+        fun when_(iso: String): String = try {
+            val f = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.US).format(f.parse(iso)!!)
+        } catch (_: Exception) { "" }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("About this version", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                Text("Version ${BuildConfig.VERSION_NAME}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Hud.Cyan)
+                val built = when_(BuildConfig.BUILD_TIME)
+                Text("Build $mine · code ${BuildConfig.GIT_SHA}" + (if (built.isNotBlank()) " · built $built" else "") +
+                    " · skills v${SkillRegistry.version}", color = Color.Gray, fontSize = 13.sp)
+                val (msg, color) = when {
+                    checking -> "Checking GitHub for the newest version..." to Color.Gray
+                    latest == 0 -> "Newest version not checked yet." to Color.Gray
+                    latest <= mine -> "✓ You have the newest version (0.1.$latest)." to Color(0xFF4ADE80)
+                    else -> "Newer version 0.1.$latest is out" + (when_(latestAt()).let { if (it.isNotBlank()) " ($it)" else "" }) +
+                        ". It installs by itself; see Updates below if it doesn't." to Color(0xFFFBBF24)
+                }
+                Text(msg, color = color, fontSize = 14.sp)
+                OutlinedButton(onClick = {
+                    checking = true
+                    scope.launch { Updater.checkNow(ctx); checking = false }
+                }) { Text("Check for newer version") }
+                if (changes.isNotEmpty()) {
+                    Text("What's in this version (newest first)", fontWeight = FontWeight.Medium, fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 6.dp))
+                    changes.take(12).forEach { Text("• $it", fontSize = 13.sp) }
+                }
+            }
+        }
+    }
+
+    private fun latestAt() = Updater.latestAt
 
     @Composable
     private fun AiSettings() {

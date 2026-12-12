@@ -15,8 +15,9 @@ on:
 permissions:
   contents: write
 
+# One queue per branch: pull request builds must never bump a pending main (release) build.
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history, for the "what's in this version" list
 
       - uses: actions/setup-java@v4
         with:
@@ -69,7 +72,12 @@ jobs:
           if [ "$SIGN" = "1" ]; then export JARVIS_KEYSTORE="$RUNNER_TEMP/jarvis.jks"; fi
           CODE=$((100 + ${{ github.run_number }}))
           echo "CODE=$CODE" >> "$GITHUB_ENV"
-          gradle --no-daemon :app:assembleRelease -PversionCode=$CODE
+          # "What's in this version": the merged pull requests, newest first, shown in the app.
+          mkdir -p app/src/main/assets
+          git log --merges -n 25 --pretty='%s%x1f%b%x1e' | python3 .github/scripts/changelog.py > app/src/main/assets/changelog.txt
+          cat app/src/main/assets/changelog.txt
+          gradle --no-daemon :app:assembleRelease -PversionCode=$CODE \
+            -PgitSha=$(git rev-parse --short HEAD) -PbuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           cp app/build/outputs/apk/release/app-release.apk jarvis.apk
 
       - name: Publish release
@@ -78,7 +86,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-$CODE" jarvis.apk --title "Jarvis 0.1.$CODE" \
-            --notes "$(git log -1 --pretty=%B HEAD~0)" --latest
+            --notes "$(cat app/src/main/assets/changelog.txt | head -5)" --latest
 
       - name: Ping phones
         if: env.SIGN == '1'

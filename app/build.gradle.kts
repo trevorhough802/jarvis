@@ -35,6 +35,9 @@ android {
         ndk { abiFilters += "arm64-v8a" }
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         buildConfigField("String", "PUSH_TOPIC", "\"$pushTopic\"")
+        // Set by CI so the app can show exactly which build it is.
+        buildConfigField("String", "GIT_SHA", "\"${project.findProperty("gitSha") ?: "local"}\"")
+        buildConfigField("String", "BUILD_TIME", "\"${project.findProperty("buildTime") ?: ""}\"")
     }
 
     signingConfigs {
