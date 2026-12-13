@@ -43,7 +43,12 @@ class AiClient(private val context: Context) {
      * The main brain: the AI reads the command, uses phone tools as many times as it needs
      * (open Maps, place a call, learn a skill, search the web...), then gives the spoken reply.
      */
-    suspend fun agent(question: String, extraSystem: String, tools: List<ToolSpec>, runner: ToolRunner): Answer =
+    /**
+     * @param note per-command context (like the offline matcher's guess). It's added to this command only,
+     * so the long instructions + tool list stay identical between commands and the AI service can reuse
+     * its cached copy of them (faster first word, lower cost).
+     */
+    suspend fun agent(question: String, extraSystem: String, tools: List<ToolSpec>, note: String? = null, runner: ToolRunner): Answer =
         withContext(Dispatchers.IO) {
             val order = providerOrder()
             if (order.isEmpty()) {
@@ -51,15 +56,16 @@ class AiClient(private val context: Context) {
                 return@withContext Answer("", "none")
             }
             val system = systemPrompt() + "\n\n" + extraSystem
+            val q = withContextNote(question, note)
             for (p in order) {
                 val ran = intArrayOf(0)
                 val counting: ToolRunner = { n, a -> ran[0]++; runner(n, a) }
                 try {
                     val text = when (p) {
-                        "gemini" -> geminiAgent(system, question, tools, counting)
-                        "groq" -> openAiAgent("https://api.groq.com/openai/v1/chat/completions", p, system, question, tools, counting)
-                        "openai" -> openAiAgent("https://api.openai.com/v1/chat/completions", p, system, question, tools, counting)
-                        "anthropic" -> anthropicAgent(system, question, tools, counting)
+                        "gemini" -> geminiAgent(system, q, tools, counting)
+                        "groq" -> openAiAgent("https://api.groq.com/openai/v1/chat/completions", p, system, q, tools, counting)
+                        "openai" -> openAiAgent("https://api.openai.com/v1/chat/completions", p, system, q, tools, counting)
+                        "anthropic" -> anthropicAgent(system, q, tools, counting)
                         else -> continue
                     }.trim()
                     lastProblem = ""; lastProvider = p
@@ -95,8 +101,34 @@ class AiClient(private val context: Context) {
     fun hasKey() = providerOrder().isNotEmpty()
 
     private fun systemPrompt() =
-        SkillRegistry.config.optString("system_prompt", "You are Jarvis, a concise voice assistant. Reply in 1-3 short spoken sentences.") +
-            " Current local time: " + java.text.SimpleDateFormat("EEEE, MMMM d yyyy, h:mm a", java.util.Locale.US).format(java.util.Date()) + "."
+        SkillRegistry.config.optString("system_prompt", "You are Jarvis, a concise voice assistant. Reply in 1-3 short spoken sentences.")
+
+    /** The time changes every minute, so it rides along with the command instead of the (cacheable) instructions. */
+    private fun withContextNote(question: String, note: String?): String {
+        val time = java.text.SimpleDateFormat("EEEE, MMMM d yyyy, h:mm a", java.util.Locale.US).format(java.util.Date())
+        return "$question\n\n(Context: current local time is $time." + (note?.let { " $it" } ?: "") + ")"
+    }
+
+    /**
+     * Open the network connection (DNS + TLS handshake) to the AI service ahead of time, e.g. as soon as
+     * the wake word is heard. The real request then reuses it and skips several hundred milliseconds on
+     * mobile data. Harmless if offline: it just fails quietly.
+     */
+    fun warmUp() {
+        val host = when (providerOrder().firstOrNull()) {
+            "gemini" -> "https://generativelanguage.googleapis.com/"
+            "anthropic" -> "https://api.anthropic.com/"
+            "openai" -> "https://api.openai.com/"
+            "groq" -> "https://api.groq.com/"
+            else -> return
+        }
+        try {
+            http.newCall(Request.Builder().url(host).head().build()).enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {}
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) { response.close() }
+            })
+        } catch (_: Exception) {}
+    }
 
     private val maxRounds get() = SkillRegistry.config.optInt("agent_max_rounds", 6)
 
@@ -239,16 +271,16 @@ class AiClient(private val context: Context) {
             lastProblem = "No AI key saved yet."
             return@withContext Answer("I need an AI key before I can answer that, sir. Open the Jarvis app and add a free Gemini key.", "none")
         }
-        val system = cfg.optString("system_prompt", "You are Jarvis, a concise voice assistant. Reply in 1-3 short spoken sentences.") +
-            " Current local time: " + java.text.SimpleDateFormat("EEEE, MMMM d yyyy, h:mm a", java.util.Locale.US).format(java.util.Date()) + "."
+        val system = systemPrompt()
+        val q = withContextNote(question, null)
         var lastError = ""
         for (p in order) {
             try {
                 val text = when (p) {
-                    "gemini" -> gemini(system, question)
-                    "groq" -> openAiCompatible("https://api.groq.com/openai/v1/chat/completions", p, system, question)
-                    "openai" -> openAiCompatible("https://api.openai.com/v1/chat/completions", p, system, question)
-                    "anthropic" -> anthropic(system, question)
+                    "gemini" -> gemini(system, q)
+                    "groq" -> openAiCompatible("https://api.groq.com/openai/v1/chat/completions", p, system, q)
+                    "openai" -> openAiCompatible("https://api.openai.com/v1/chat/completions", p, system, q)
+                    "anthropic" -> anthropic(system, q)
                     else -> continue
                 }.trim()
                 if (text.isNotEmpty()) {

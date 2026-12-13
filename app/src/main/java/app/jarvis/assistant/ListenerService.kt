@@ -29,6 +29,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.jarvis.assistant.brain.Brain
+import app.jarvis.assistant.brain.SkillRegistry
 import app.jarvis.assistant.chat.Conversation
 import app.jarvis.assistant.speech.AudioFeed
 import app.jarvis.assistant.speech.CommandListener
@@ -36,6 +37,7 @@ import app.jarvis.assistant.speech.Speaker
 import app.jarvis.assistant.ui.MainActivity
 import app.jarvis.assistant.update.PushListener
 import app.jarvis.assistant.wake.KeywordWake
+import app.jarvis.assistant.wake.WakeGate
 import app.jarvis.assistant.wake.WakeWordDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,6 +176,9 @@ class ListenerService : Service() {
         var silentSince = 0L
         val recent = ArrayDeque<ShortArray>()   // the last second of audio, sent along with a command
         var wasDetecting = true
+        // Battery saver: let the detectors sleep while the room is quiet (can be turned off remotely).
+        val gate = if (SkillRegistry.config.optBoolean("wake_power_saver", true)) WakeGate() else null
+        val silentScores = FloatArray(models.size)
         try {
             while (running) {
                 if (paused) {
@@ -185,7 +190,7 @@ class ListenerService : Service() {
                     record = AudioRecord(
                         MediaRecorder.AudioSource.VOICE_RECOGNITION, WakeWordDetector.SAMPLE_RATE,
                         AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                        maxOf(minBuf, WakeWordDetector.CHUNK * 4)
+                        maxOf(minBuf, WakeWordDetector.CHUNK * 8)  // room for the catch-up burst
                     )
                     if (record.state != AudioRecord.STATE_INITIALIZED) {
                         record.release(); record = null
@@ -214,7 +219,8 @@ class ListenerService : Service() {
                 // Microphone level, and a warning if Android is feeding us pure silence (mic blocked).
                 var sum = 0.0; var peak = 0
                 for (v in chunk) { sum += v.toDouble() * v; val a = kotlin.math.abs(v.toInt()); if (a > peak) peak = a }
-                Status.micLevel = kotlin.math.sqrt(kotlin.math.sqrt(sum / chunk.size) / 3000.0).coerceIn(0.0, 1.0).toFloat()
+                val rms = kotlin.math.sqrt(sum / chunk.size)
+                Status.micLevel = kotlin.math.sqrt(rms / 3000.0).coerceIn(0.0, 1.0).toFloat()
                 val now = SystemClock.elapsedRealtime()
                 if (peak == 0) {
                     if (silentSince == 0L) silentSince = now
@@ -236,10 +242,24 @@ class ListenerService : Service() {
                     detector?.reset(); keyword?.reset(); hits.fill(0); cooldown = 6
                 }
 
+                val toRun = gate?.offer(chunk, rms) ?: listOf(chunk)
+                if (toRun.isEmpty()) {
+                    // Quiet room: the detectors are asleep. Nothing can be a wake word.
+                    if (cooldown > 0) cooldown--
+                    hits.fill(0); lastScore = 0f
+                    Status.report(silentScores, false)
+                    continue
+                }
                 val sensitivity = Prefs.sensitivity(applicationContext)
-                val scores = detector?.process(chunk) ?: FloatArray(0)
-                val kwHit = try { keyword?.process(chunk, sensitivity) == true } catch (t: Throwable) {
-                    Status.engineErrors["Speech detector"] = t.message ?: t.toString(); false
+                // When a sound has just started, the detectors first catch up on the lead-in audio;
+                // only the newest chunk's scores count (the lead-in was quiet by definition).
+                var scores = silentScores
+                var kwHit = false
+                for (c in toRun) {
+                    scores = detector?.process(c) ?: silentScores
+                    kwHit = kwHit or try { keyword?.process(c, sensitivity) == true } catch (t: Throwable) {
+                        Status.engineErrors["Speech detector"] = t.message ?: t.toString(); false
+                    }
                 }
                 if (cooldown > 0) { cooldown--; hits.fill(0); continue }
                 lastScore = scores.maxOrNull() ?: 0f
@@ -275,6 +295,8 @@ class ListenerService : Service() {
         speaker.stop()
         tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
         buzz()
+        // Open the connection to the AI while you're still speaking, so the answer starts sooner.
+        brain.warmUp()
         Status.partial = ""
         setState("Heard you. Listening for your command...", Status.Phase.LISTENING)
         // Safety net: if the speech recognizer or the AI never answers, go back to listening anyway.
