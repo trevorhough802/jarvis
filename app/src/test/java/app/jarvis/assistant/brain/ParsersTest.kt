@@ -19,6 +19,11 @@ class ParsersTest {
         assertEquals(60, Parsers.timerSeconds("set a timer for a minute"))
         assertEquals(30, Parsers.timerSeconds("timer 30 seconds"))
         assertNull(Parsers.timerSeconds("set a timer"))
+        assertEquals(150, Parsers.timerSeconds("set a timer for two and a half minutes"))
+        assertEquals(90, Parsers.timerSeconds("set a timer for a minute and a half"))
+        assertEquals(5400, Parsers.timerSeconds("timer for an hour and a half"))
+        assertEquals(90, Parsers.timerSeconds("timer for 1.5 minutes"))
+        assertEquals(3630, Parsers.timerSeconds("timer for 1 hour and 30 seconds"))
     }
 
     @Test fun alarms() {
@@ -34,6 +39,9 @@ class ParsersTest {
         assertEquals("spotify", Parsers.appName("open spotify"))
         assertEquals("google maps", Parsers.appName("launch the google maps app"))
         assertNull(Parsers.appName("what is the weather"))
+        assertEquals("instagram", Parsers.appName("can you open instagram"))
+        assertEquals("whatsapp", Parsers.appName("could you please open whatsapp"))
+        assertEquals("google maps", Parsers.appName("pull up google maps"))
         assert(Parsers.similarity("YouTube Music", "youtube music") == 1.0)
         assert(Parsers.similarity("Spotify", "spotty fy") > 0.5)
     }

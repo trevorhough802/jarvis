@@ -24,25 +24,31 @@ object Parsers {
 
     private fun num(s: String): Int? = s.toIntOrNull() ?: numberWords[s.lowercase()]
 
-    /** "set a timer for 1 hour 10 minutes" -> 4200 seconds. "half an hour" -> 1800. */
+    private const val COUNT = "\\d+(?:\\.\\d+)?|forty five|an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|sixty|ninety"
+    private val durationRe = Regex("\\b($COUNT)(\\s+and\\s+a\\s+half)?\\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b(\\s+and\\s+a\\s+half\\b)?")
+
+    /**
+     * "set a timer for 1 hour 10 minutes" -> 4200 seconds. "half an hour" -> 1800.
+     * Halves: "two and a half minutes" -> 150, "a minute and a half" -> 90, "1.5 hours" -> 5400.
+     */
     fun timerSeconds(text: String): Int? {
         val t = text.lowercase()
         if (Regex("half an? hour").containsMatchIn(t)) return 1800
         if (Regex("quarter of an? hour").containsMatchIn(t)) return 900
-        var total = 0
-        var found = false
-        val re = Regex("(\\d+|forty five|an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|sixty|ninety)\\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b")
-        for (m in re.findAll(t)) {
-            val n = num(m.groupValues[1]) ?: continue
-            val unit = m.groupValues[2]
-            total += when {
-                unit.startsWith("h") -> n * 3600
-                unit.startsWith("m") -> n * 60
-                else -> n
+        var total = 0.0
+        for (m in durationRe.findAll(t)) {
+            val c = m.groupValues[1]
+            val n = (c.toDoubleOrNull() ?: num(c)?.toDouble() ?: continue) +
+                if (m.groupValues[2].isNotEmpty() || m.groupValues[4].isNotEmpty()) 0.5 else 0.0
+            val unit = m.groupValues[3]
+            total += n * when {
+                unit.startsWith("h") -> 3600
+                unit.startsWith("m") -> 60
+                else -> 1
             }
-            found = true
         }
-        return if (found && total > 0) total else null
+        val seconds = Math.round(total).toInt()
+        return if (seconds > 0) seconds else null
     }
 
     /** "alarm for 7:30 pm" -> (19, 30). "6 in the morning" -> (6, 0). Returns null if no time found. */
@@ -69,7 +75,7 @@ object Parsers {
 
     /** Words that follow "open"/"launch"/"start": "open spotify please" -> "spotify" */
     fun appName(text: String): String? {
-        val m = Regex("^(?:please\\s+)?(?:open|launch|start|run|bring up)\\s+(?:the\\s+|my\\s+)?(.+?)(?:\\s+app)?(?:\\s+please)?$", RegexOption.IGNORE_CASE)
+        val m = Regex("^(?:(?:can|could|would|will)\\s+you\\s+|please\\s+)*(?:open|launch|start|run|bring up|pull up)\\s+(?:the\\s+|my\\s+)?(.+?)(?:\\s+app)?(?:\\s+please)?$", RegexOption.IGNORE_CASE)
             .find(text.trim()) ?: return null
         return m.groupValues[1].trim().ifEmpty { null }
     }

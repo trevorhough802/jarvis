@@ -63,14 +63,31 @@ Jarvis cancel	stop
 Jarvis forget it	stop
 hey Jarvis	none	clean=
 sup Jarvis	none	clean=
-Jarvis tell me a joke	ai
+Jarvis tell me a joke	joke
 Jarvis who won the game last night	ai
 Jarvis what is the capital of Australia	ai
 Jarvis how far is the moon	ai
-Jarvis play some music	ai
-Jarvis what should I make for dinner	ai
+Jarvis play some music	media_resume
+Jarvis what should I make for dinner	recipe
 Jarvis explain how a jet engine works	ai
-Jarvis what's the time in Tokyo	ai
+Jarvis what's the time in Tokyo	world_time
 Jarvis help me write a text to my boss	ai
 Jarvis start thinking about a birthday gift for my mom	ai
 Jarvis run me through the news	ai
+Jarvis could you open Netflix	open_app	app=netflix
+Jarvis can you please open WhatsApp	open_app	app=whatsapp
+Jarvis pull up Google Maps	open_app	app=google maps
+Jarvis start Spotify	open_app	app=spotify
+Jarvis run Chrome	open_app	app=chrome
+Jarvis start thinking of a name for my dog	ai
+Jarvis start talking like a pirate	ai
+Jarvis run through the plan for tomorrow with me	ai
+Jarvis set a timer for a minute and a half	timer	timer=90
+Jarvis set a timer for an hour and a half	timer	timer=5400
+Jarvis timer for 1.5 minutes	timer	timer=90
+Jarvis set a timer for three and a half hours	timer	timer=12600
+Jarvis remind me in 2 and a half hours	timer	timer=9000
+Jarvis how far is the sun	ai
+Jarvis how far away is Mars	ai
+Jarvis how far is the nearest Walmart	travel_time
+Jarvis what time is it in London	world_time

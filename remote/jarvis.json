@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "whats_new": "I'm AI-driven now: I use the phone's tools myself, teach myself new skills that then work offline, place and end calls, send texts after reading them back, and show places in Google Maps. When we're offline I'll queue anything that needs the internet and finish it once we're back.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -549,7 +549,7 @@
         "\\bhow (?:long|far) (?:will it take |does it take |would it take |is it )?(?:to get|to drive|to walk|to bike|from here) to (?<q>.+)",
         "\\bhow long is the (?:drive|walk|ride) to (?<q>.+)",
         "\\bhow'?s (?:the )?traffic (?:to|on|near|going to) (?<q>.+)",
-        "\\bhow far (?:away )?is (?<q>.+)",
+        "\\bhow far (?:away )?is (?!(?:the )?(?:moon|sun|mars|venus|mercury|jupiter|saturn|uranus|neptune|pluto|space|earth|the stars?|a light ?year)\\b)(?<q>.+)",
         "\\b(?:what'?s|check|how is|how'?s) (?:the )?traffic\\b"
       ],
       "action": "open_url",
@@ -1829,7 +1829,8 @@
       "category": "Basics",
       "tier": "common",
       "patterns": [
-        "^(please )?(open|launch|start|run|bring up) "
+        "^(?:(?:can|could|would|will) you |please )*(?:open|launch|bring up|pull up) ",
+        "^(?:(?:can|could|would|will) you |please )*(?:start|run) (?!(?:me|us|him|her|them|it|this|that|thinking|talking|over|through|to|on|with|out|again|a|an|some|another)\\b)\\S+(?: \\S+){0,2}$"
       ],
       "action": "open_app"
     },
