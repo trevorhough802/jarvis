@@ -25,6 +25,13 @@ Jarvis remind me in 20 minutes	timer	timer=1200
 Jarvis start a countdown for five minutes	timer	timer=300
 Jarvis set a 5 minute timer	timer	timer=300
 Jarvis set a timer for two and a half minutes	timer	timer=150
+Jarvis give me three ideas for dinner tonight	ai
+hey Jarvis what's a good recipe for chili	recipe
+yo Jarvis list some movies like Interstellar	ai
+Jarvis what are the steps to reset my router	ai
+Jarvis explain how a heat pump works in a few bullet points	ai
+Jarvis what's the score of the Eagles game	sports
+Jarvis, how far is the moon from earth in miles	ai
 Jarvis, open Spotify	open_app	app=spotify
 hey Jarvis launch the google maps app	open_app	app=google maps
 Jarvis open YouTube please	open_app	app=youtube

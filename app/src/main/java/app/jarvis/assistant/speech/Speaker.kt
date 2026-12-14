@@ -17,19 +17,24 @@ import kotlin.concurrent.thread
  */
 class Speaker(context: Context) {
     private val app = context.applicationContext
-    private var ready = false
+    @Volatile private var ready = false
+    @Volatile private var failed = false
     private val pending = ArrayList<Pair<String, () -> Unit>>()
     private val callbacks = HashMap<String, () -> Unit>()
     @Volatile private var myVoice = -1
 
     private val tts: TextToSpeech = TextToSpeech(app) { status ->
-        ready = status == TextToSpeech.SUCCESS
-        if (ready) {
+        if (status == TextToSpeech.SUCCESS) {
             tts.language = Locale.UK
             tts.setSpeechRate(1.05f)
-            pending.forEach { (t, cb) -> system(t, cb) }
-            pending.clear()
         }
+        val waiting = synchronized(pending) {
+            ready = status == TextToSpeech.SUCCESS
+            failed = !ready
+            pending.toList().also { pending.clear() }
+        }
+        // If the phone's voice failed to start, still finish each waiting reply so Jarvis goes back to listening.
+        waiting.forEach { (t, cb) -> if (ready) system(t, cb) else thread(name = "jarvis-quiet") { cb() } }
     }
 
     init {
@@ -62,21 +67,28 @@ class Speaker(context: Context) {
             thread(name = "jarvis-quiet") { onDone() }
             return
         }
+        val words = SpeechText.forSpeech(text).ifBlank { text }
         if (NaturalVoice.choice(app) != "android" && NaturalVoice.ready(app)) {
             tts.stop()
-            myVoice = NaturalVoice.speak(app, text) { ok -> if (ok) onDone() else system(text, onDone) }
+            myVoice = NaturalVoice.speak(app, words) { ok -> if (ok) onDone() else system(words, onDone) }
         } else {
             NaturalVoice.ensure(app, anyNetwork = false)
-            system(text, onDone)
+            system(words, onDone)
         }
     }
 
     /** The phone's built-in voice. */
     private fun system(text: String, onDone: () -> Unit) {
-        if (!ready) { pending.add(text to onDone); return }
+        // Checked under the same lock the startup callback uses, so a reply that arrives while the voice is
+        // still starting is never dropped (which left Jarvis stuck "speaking" with no sound).
+        synchronized(pending) {
+            if (failed) { thread(name = "jarvis-quiet") { onDone() }; return }
+            if (!ready) { pending.add(text to onDone); return }
+        }
         val id = UUID.randomUUID().toString()
         synchronized(callbacks) { callbacks[id] = onDone }
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+        // A refused request never gets a "done" callback, so finish it here instead of waiting forever.
+        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) == TextToSpeech.ERROR) finish(id)
     }
 
     fun stop() { tts.stop(); NaturalVoice.stop(myVoice) }
