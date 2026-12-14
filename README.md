@@ -24,4 +24,4 @@ Each skill in `remote/jarvis.json` has `patterns` (regular expressions; the firs
 
 `tests/skill_routing.json` lists sample commands and the skill each should reach. `python3 tests/check_skills.py` checks them; CI runs it on every change.
 - `bench/` - speed and accuracy benchmark for understanding commands. Every pull request is scored against `main`.
-- `OPTIMIZER.md` - rules for the weekly automated optimizer, which proposes improvements as pull requests.
+- `OPTIMIZER.md` - rules for the daily automated improver, which opens improvements as pull requests and files new-feature ideas as `proposal` issues.
