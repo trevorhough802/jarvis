@@ -19,7 +19,8 @@ import java.util.TimeZone
  * Anything Jarvis can't read (no permission, no location, offline) is simply left out.
  */
 object Briefing {
-    data class Event(val title: String, val begin: Long, val allDay: Boolean)
+    /** [end] is when a timed event finishes; it defaults to [begin] when unknown. */
+    data class Event(val title: String, val begin: Long, val allDay: Boolean, val end: Long = begin)
     data class Missed(val name: String?, val number: String)
 
     /** Everything that goes into one briefing. A null list means Jarvis isn't allowed to read it yet. */
@@ -37,8 +38,9 @@ object Briefing {
     fun compose(f: Facts): String {
         val parts = mutableListOf(greeting(f))
         f.weather?.let { parts += it }
-        f.events?.let { parts += calendar(it, f.tz) }
-        parts += "Battery is at ${f.battery} percent" + (if (f.charging) " and charging." else ".")
+        f.events?.let { parts += calendar(it, f.tz, f.now) }
+        // BatteryManager answers Int.MIN_VALUE (or 0) when it can't read the level: say nothing rather than a nonsense number.
+        if (f.battery in 1..100) parts += "Battery is at ${f.battery} percent" + (if (f.charging) " and charging." else ".")
         f.missed?.let { parts += missed(it) }
         f.nextAlarm?.takeIf { it > f.now && it - f.now <= 12 * HOUR }?.let { parts += "Your next alarm is at ${clock(it, f.tz)}." }
         val blocked = listOfNotNull(if (f.events == null) "your calendar" else null, if (f.missed == null) "missed calls" else null)
@@ -57,10 +59,19 @@ object Briefing {
     fun weatherLine(now: Long, sky: String, high: Long, rainChance: Int): String =
         "It's $now degrees and $sky, high of $high" + (if (rainChance >= 30) ", with a $rainChance percent chance of rain." else ".")
 
-    internal fun calendar(events: List<Event>, tz: TimeZone): String {
+    internal fun calendar(events: List<Event>, tz: TimeZone, now: Long = 0L): String {
         if (events.isEmpty()) return "Your calendar is clear for the rest of today."
-        val sorted = events.sortedWith(compareBy({ !it.allDay }, { it.begin }))
-        val said = sorted.take(3).map { e -> if (e.allDay) "${e.title} all day" else "${e.title} at ${clock(e.begin, tz)}" }
+        // The same event often shows up twice on Samsung phones (Google and Samsung calendars, or an invite in two
+        // accounts). Say it once.
+        val sorted = events.distinctBy { Triple(it.title.lowercase(Locale.US), it.allDay, it.begin) }
+            .sortedWith(compareBy({ !it.allDay }, { it.begin }))
+        val said = sorted.take(3).map { e ->
+            when {
+                e.allDay -> "${e.title} all day"
+                e.begin <= now && e.end > now -> "${e.title}, which is on now until ${clock(e.end, tz)}"
+                else -> "${e.title} at ${clock(e.begin, tz)}"
+            }
+        }
         val more = sorted.size - said.size
         val list = when {
             more > 0 -> said.joinToString(", ") + ", and $more more"
@@ -122,6 +133,7 @@ object Briefing {
             val proj = arrayOf(
                 CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
                 CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.SELF_ATTENDEE_STATUS, CalendarContract.Instances.VISIBLE,
+                CalendarContract.Instances.STATUS,
             )
             val out = mutableListOf<Event>()
             CalendarContract.Instances.query(context.contentResolver, proj, dayStart - 24 * HOUR, dayEnd + 24 * HOUR)?.use { c ->
@@ -129,6 +141,8 @@ object Briefing {
                     val title = c.getString(0)?.trim().orEmpty().ifBlank { "an event" }
                     val begin = c.getLong(1); val end = c.getLong(2); val allDay = c.getInt(3) == 1
                     if (c.getInt(5) == 0 || c.getInt(4) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
+                    // Cancelled meetings stay in the calendar (crossed out); don't read them as if they're still on.
+                    if (!c.isNull(6) && c.getInt(6) == CalendarContract.Events.STATUS_CANCELED) continue
                     if (allDay) {
                         utc.timeInMillis = begin
                         val d = Triple(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
@@ -136,7 +150,7 @@ object Briefing {
                         val last = Triple(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH))
                         if (compareDays(d, today) <= 0 && compareDays(last, today) >= 0) out += Event(title, begin, true)
                     } else if (end > now && begin < dayEnd) {
-                        out += Event(title, begin, false)
+                        out += Event(title, begin, false, end)
                     }
                 }
             }

@@ -74,4 +74,28 @@ class BriefingTest {
         assertEquals("Good afternoon, sir", hello(14))
         assertEquals("Good evening, sir", hello(20))
     }
+
+    @Test fun duplicateEventsAreSaidOnce() {
+        assertEquals("Today you have Dentist at 10 AM and Gym at 6 PM.",
+            Briefing.calendar(listOf(Event("Dentist", at(10), false), Event("dentist", at(10), false), Event("Gym", at(18), false)), tz))
+        // Same title at a different time is a different event.
+        assertEquals("Today you have Meds at 8 AM and Meds at 8 PM.",
+            Briefing.calendar(listOf(Event("Meds", at(8), false), Event("Meds", at(20), false)), tz))
+    }
+
+    @Test fun meetingAlreadyUnderwaySaysUntilWhen() {
+        assertEquals("Today you have Standup, which is on now until 10 AM and Gym at 6 PM.",
+            Briefing.calendar(listOf(Event("Standup", at(9, 30), false, at(10)), Event("Gym", at(18), false, at(19))), tz, now = at(9, 45)))
+        // Not started yet: the normal start time.
+        assertEquals("Today you have Standup at 9:30 AM.",
+            Briefing.calendar(listOf(Event("Standup", at(9, 30), false, at(10))), tz, now = at(9)))
+    }
+
+    @Test fun unreadableBatteryIsLeftOut() {
+        fun brief(pct: Int) = Briefing.compose(Facts(now = at(8), tz = tz, weather = null, events = emptyList(), battery = pct,
+            charging = false, missed = emptyList(), nextAlarm = null))
+        assertFalse(brief(Int.MIN_VALUE).contains("Battery"))
+        assertFalse(brief(0).contains("Battery"))
+        assertTrue(brief(100).contains("Battery is at 100 percent."))
+    }
 }
