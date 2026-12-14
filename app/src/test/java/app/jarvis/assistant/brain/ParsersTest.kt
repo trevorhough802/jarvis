@@ -12,6 +12,16 @@ class ParsersTest {
         assertEquals("do this", Parsers.clean("do this, Jarvis"))
     }
 
+    @Test fun unwrapsPoliteCommands() {
+        assertEquals("hang up", Parsers.unwrap("can you hang up please"))
+        assertEquals("call mom", Parsers.unwrap("could you call mom for me"))
+        assertEquals("call mom", Parsers.unwrap("can you please call mom"))
+        assertEquals("lock my phone", Parsers.unwrap("lock my phone now"))
+        assertEquals("would you rather fly or be invisible", Parsers.unwrap("would you rather fly or be invisible"))
+        assertEquals("please", Parsers.unwrap("please"))
+        assertEquals("what time is it", Parsers.unwrap("what time is it"))
+    }
+
     @Test fun timers() {
         assertEquals(600, Parsers.timerSeconds("set a timer for 10 minutes"))
         assertEquals(4200, Parsers.timerSeconds("timer for 1 hour 10 minutes"))
