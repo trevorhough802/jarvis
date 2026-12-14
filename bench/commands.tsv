@@ -91,3 +91,80 @@ Jarvis how far is the sun	ai
 Jarvis how far away is Mars	ai
 Jarvis how far is the nearest Walmart	travel_time
 Jarvis what time is it in London	world_time
+Jarvis pause the music	media_pause
+Jarvis skip this song	media_next
+Jarvis next song	media_next
+Jarvis go back a song	media_previous
+Jarvis what song is this	identify_song
+Jarvis call mom	call_contact
+Jarvis text Sarah I'm on my way	text_contact
+Jarvis hang up	hang_up
+Jarvis answer the phone	answer_call
+Jarvis take a screenshot	screenshot
+Jarvis lock my phone	lock_phone
+Jarvis take a selfie	selfie
+Jarvis how much battery do I have	battery
+Jarvis what's my battery at	battery
+Jarvis turn on do not disturb	dnd_on
+Jarvis turn off wifi	wifi
+Jarvis turn on bluetooth	bluetooth
+Jarvis make the screen brighter	brightness
+Jarvis put my phone on silent	silent
+Jarvis navigate to the nearest gas station	navigate
+Jarvis take me home	navigate
+Jarvis how long will it take to get to work	travel_time
+Jarvis find coffee near me	nearby
+Jarvis where am I	my_location
+Jarvis add milk to my shopping list	shopping_list
+Jarvis take a note buy batteries	note
+Jarvis remind me to call the dentist at 3 pm	reminder
+Jarvis what's on my calendar today	calendar_view
+Jarvis show my alarms	show_alarms
+Jarvis snooze	snooze
+Jarvis how many timers do I have	show_timers
+Jarvis what's 15 times 24	math
+Jarvis what's 20 percent tip on 45 dollars	tip
+Jarvis convert 5 miles to kilometers	convert
+Jarvis define ubiquitous	define
+Jarvis how do you spell necessary	spell
+Jarvis translate thank you to Spanish	translate
+Jarvis flip a coin	coin
+Jarvis roll a dice	dice
+Jarvis thanks	thanks
+Jarvis thank you	thanks
+Jarvis good morning	good_morning
+Jarvis good night	good_night
+Jarvis I'm home	im_home
+Jarvis who are you	who_are_you
+Jarvis play Drake on Spotify	spotify
+Jarvis play lofi beats on YouTube	youtube
+Jarvis what's the latest news	news
+Jarvis what's Tesla stock at	stocks
+Jarvis what's the weather in Chicago	weather_elsewhere
+Jarvis when is sunset	sun_times
+Jarvis order me an Uber	rideshare_uber
+Jarvis where's my package	track_package
+Jarvis turn the brightness down	brightness
+Jarvis set a timer for 90 seconds	timer	timer=90
+Jarvis set a timer for 45 minutes	timer	timer=2700
+Jarvis set a timer for fifteen minutes	timer	timer=900
+Jarvis set a timer for twenty five minutes	timer	timer=1500
+Jarvis set a timer for a quarter of an hour	timer	timer=900
+Jarvis set an alarm for 6:30 tomorrow morning	alarm	alarm=6:30
+Jarvis set an alarm for noon	alarm	alarm=12:00
+Jarvis set an alarm for 7	alarm	alarm=7:00
+Jarvis wake me up at seven thirty	alarm	alarm=7:30
+Jarvis set an alarm for 10 pm	alarm	alarm=22:00
+Jarvis turn the volume down to 20 percent	volume	percent=20
+Jarvis open the settings	settings
+Jarvis open my gallery	gallery
+Jarvis read my texts	coming_soon
+Jarvis what's 2 plus 2	math
+Jarvis set a timer for 3 minutes for the pasta	timer	timer=180
+Jarvis timer for twelve minutes	timer	timer=720
+Jarvis set a timer for 1 minute 30 seconds	timer	timer=90
+Jarvis set a timer for six minutes	timer	timer=360
+Jarvis set a timer for thirty five minutes	timer	timer=2100
+Jarvis set an alarm for six forty five pm	alarm	alarm=18:45
+Jarvis set an alarm for midnight	alarm	alarm=0:00
+Jarvis set a timer for seventeen minutes	timer	timer=1020

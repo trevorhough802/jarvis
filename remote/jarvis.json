@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "whats_new": "I'm AI-driven now: I use the phone's tools myself, teach myself new skills that then work offline, place and end calls, send texts after reading them back, and show places in Google Maps. When we're offline I'll queue anything that needs the internet and finish it once we're back.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -267,6 +267,7 @@
       "tier": "common",
       "patterns": [
         "\\b(how (much time|long) is left|time left) on (my |the )?timer\\b",
+        "\\bhow many timers\\b",
         "\\b(show|check|cancel|stop|delete) (my |the )?timers?\\b"
       ],
       "action": "intent",
@@ -344,6 +345,7 @@
       "tier": "common",
       "patterns": [
         "^(previous|last|go back|back)( the)?( song| track| one)?$",
+        "^(go|skip) back (a|one) (song|track)$",
         "^play (the )?(previous|last) (song|track|one)( again)?$",
         "^(replay|restart) (this|the) (song|track)$"
       ],
