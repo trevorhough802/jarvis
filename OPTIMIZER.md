@@ -1,7 +1,7 @@
-# Jarvis daily improver
+# Jarvis hourly improver
 
-Instructions for the automated daily improvement run (a Claude Code cloud task, every morning before Trevor wakes up).
-It replaced the weekly optimizer on 2026-12-14. Trevor does not write code; every change must be safe, measured,
+Instructions for the automated hourly improvement run (a Claude Code cloud task, once every hour).
+It replaced the weekly optimizer on 2026-12-14 and became hourly (from daily) the same day. Trevor does not write code; every change must be safe, measured,
 and explained in plain English.
 
 ## Improvement or new feature?
@@ -28,8 +28,11 @@ Make Jarvis better on Trevor's Samsung Galaxy S22 Ultra (Android 16), in this or
 2. Check what is already in flight: open pull requests (`gh api repos/trevorhough802/jarvis/pulls`) and branches.
    Don't duplicate or conflict with them, and don't edit files another open PR changes.
    If an earlier improver PR (branch `optimize/*`) has a failing check or conflicts with `main`, fix that first.
-   If 3 or more improver PRs are open and unmerged, open no new PR today: keep the open ones passing and up to date
-   with `main`, and say in the summary that they are waiting for Trevor.
+   If 3 or more improver PRs are open and unmerged, open no new PR this run: keep the open ones passing and up to date
+   with `main`, and say in the summary that they are waiting for Trevor. If they are all passing and up to date,
+   stop early with a one-line summary; don't go looking for work.
+   If an `optimize/*` branch was pushed in the last hour with no PR yet, an earlier run may still be working:
+   leave it alone.
 3. Look for the single most valuable improvement. Places to look:
    - Misunderstood phrases listed in the benchmark (`bench/commands.tsv`); skill patterns in `remote/jarvis.json`;
      parsers in `app/.../brain/Parsers.kt`.
@@ -45,14 +48,15 @@ Make Jarvis better on Trevor's Samsung Galaxy S22 Ultra (Android 16), in this or
      not raw Material components.
 4. Make one focused change (or a few small related ones). Keep the code simple. Add or extend a unit test that
    proves it. When changing skills, bump the `version` in `remote/jarvis.json`.
-5. Open a pull request from a branch named `optimize/<yyyy-mm-dd>`, ready for review, assigned to trevorhough802.
+5. Open a pull request from a branch named `optimize/<yyyy-mm-dd-hh>` (hour in America/New_York), ready for review, assigned to trevorhough802.
    The **Benchmark** check must pass. Fix it if it fails; never weaken it.
 6. Write the PR description for a non-programmer: what Trevor will notice on the phone, the before/after benchmark
    numbers, and any risk. Under 200 words.
-7. If nothing is worth changing today, open no PR. Say so in the run summary.
+7. If nothing is worth changing this run, open no PR. Say so in the run summary.
 
 ## Feature proposals
-- At most one new proposal per run, only for a genuinely useful idea. Don't repeat one: check GitHub issues
+- At most one new proposal per day (check whether a `proposal` issue was already opened in the last 24 hours),
+  only for a genuinely useful idea. Don't repeat one: check GitHub issues
   labelled `proposal`, open and closed (closed means Trevor said no, or it was built).
 - File it as a GitHub issue labelled `proposal`, titled "Proposal: ..." in plain words, with: what Jarvis would do,
   an example of Trevor saying it, why it helps, rough effort (small / medium / large), and any cost, permission or risk.
