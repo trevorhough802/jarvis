@@ -1,6 +1,6 @@
 {
-  "version": 8,
-  "whats_new": "I'm AI-driven now: I use the phone's tools myself, teach myself new skills that then work offline, place and end calls, send texts after reading them back, and show places in Google Maps. When we're offline I'll queue anything that needs the internet and finish it once we're back.",
+  "version": 9,
+  "whats_new": "Say good morning and I'll give you a quick briefing: the weather, what's on your calendar today, battery, any missed calls and your next alarm.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
     "models": {
@@ -2430,22 +2430,18 @@
     },
     {
       "id": "good_morning",
-      "name": "Good morning",
+      "name": "Good morning briefing",
       "description": "Good morning.",
       "category": "Small talk",
       "tier": "common",
       "patterns": [
-        "^(good )?morning$",
-        "^i'?m (up|awake)$"
+        "^(good )?morning( (sir|boss|buddy|mate|man|dude|bro))?$",
+        "^(top of the )?morning to (you|ya)$",
+        "^i'?m (up|awake)$",
+        "^(give me |let'?s (hear|have) )?(my |the |a )?(morning|daily) (briefing|brief|rundown|update)$",
+        "^(brief me|what'?s the (morning |daily )?(briefing|rundown))$"
       ],
-      "action": "say",
-      "params": {
-        "text": "Good morning, sir. Ask me for the weather or your calendar whenever you're ready.",
-        "texts": [
-          "Good morning, sir. Ask me for the weather or your calendar whenever you're ready.",
-          "Morning, sir. I trust you slept well. Shall we see what today holds?"
-        ]
-      }
+      "action": "briefing"
     },
     {
       "id": "good_night",

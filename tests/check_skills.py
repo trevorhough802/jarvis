@@ -11,7 +11,7 @@ cases = json.loads((ROOT / "tests/skill_routing.json").read_text())
 
 ACTIONS = {"stop", "time", "date", "alarm", "timer", "open_app", "weather", "flashlight", "volume", "switch_model",
            "list_skills", "whats_new", "say", "ask_ai", "open_url", "intent", "media", "battery", "random", "ringer",
-           "call", "text", "hang_up", "answer_call", "show_map", "hands"}
+           "call", "text", "hang_up", "answer_call", "show_map", "hands", "briefing"}
 
 GREET = re.compile(r"^(hey|hi|yo|sup|ok|okay|hello|so|um|uh|and)[,!. ]+", re.I)
 WAKE = re.compile(r"^jarvis[,!. ]*", re.I)

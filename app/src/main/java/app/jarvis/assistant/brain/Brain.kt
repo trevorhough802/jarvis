@@ -25,6 +25,9 @@ import app.jarvis.assistant.hands.HandsService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -368,6 +371,7 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
         "timer" -> timer(text, skill.params.optInt("seconds", 0))
         "open_app" -> openApp(text)
         "weather" -> weather(text)
+        "briefing" -> briefing()
         "flashlight" -> flashlight(text)
         "volume" -> volume(text)
         "switch_model" -> switchModel(text)
@@ -590,19 +594,23 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
         return Reply("Done. I'm now using $label.")
     }
 
+    /** Today's and tomorrow's forecast from Open-Meteo for the last known location, or null if there's no location. */
     @SuppressLint("MissingPermission")
-    private suspend fun weather(text: String): Reply = withContext(Dispatchers.IO) {
+    private suspend fun forecast(): JSONObject? = withContext(Dispatchers.IO) {
         val lm = context.getSystemService(LocationManager::class.java)
         val loc = try {
             lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }
-        } catch (e: SecurityException) { null }
-            ?: return@withContext Reply(ai.ask(text).text)
+        } catch (e: SecurityException) { null } ?: return@withContext null
         val unit = if (SkillRegistry.config.optString("temperature_unit", "fahrenheit") == "celsius") "celsius" else "fahrenheit"
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}" +
             "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max" +
             "&temperature_unit=$unit&timezone=auto&forecast_days=2"
-        val body = OkHttpClient().newCall(Request.Builder().url(url).build()).execute().use { it.body?.string().orEmpty() }
-        val j = JSONObject(body)
+        val body = http.newCall(Request.Builder().url(url).build()).execute().use { it.body?.string().orEmpty() }
+        JSONObject(body)
+    }
+
+    private suspend fun weather(text: String): Reply {
+        val j = forecast() ?: return Reply(ai.ask(text).text)
         val daily = j.getJSONObject("daily")
         val tomorrow = Regex("\\btomorrow\\b").containsMatchIn(text.lowercase())
         val d = if (tomorrow) 1 else 0
@@ -610,13 +618,36 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
         val lo = Math.round(daily.getJSONArray("temperature_2m_min").getDouble(d))
         val rain = daily.getJSONArray("precipitation_probability_max").optInt(d, 0)
         val sky = describe(daily.getJSONArray("weather_code").getInt(d))
-        if (tomorrow) {
+        return if (tomorrow) {
             Reply("Tomorrow: $sky, high of $hi and low of $lo, with a $rain percent chance of rain.")
         } else {
             val cur = j.getJSONObject("current")
             val now = Math.round(cur.getDouble("temperature_2m"))
             Reply("It's $now degrees and ${describe(cur.getInt("weather_code"))}. Today's high is $hi, low $lo, with a $rain percent chance of rain.")
         }
+    }
+
+    /** "Good morning": weather, today's calendar, battery, missed calls and the next alarm in one reply. */
+    private suspend fun briefing(): Reply = coroutineScope {
+        val reader = Briefing.Reader(context, phone)
+        val weather = async {
+            if (!phone.online()) return@async "I can't check the weather while we're offline."
+            try {
+                withTimeoutOrNull(5000) {
+                    val j = forecast() ?: return@withTimeoutOrNull null
+                    val cur = j.getJSONObject("current")
+                    val daily = j.getJSONObject("daily")
+                    Briefing.weatherLine(Math.round(cur.getDouble("temperature_2m")), describe(cur.getInt("weather_code")),
+                        Math.round(daily.getJSONArray("temperature_2m_max").getDouble(0)),
+                        daily.getJSONArray("precipitation_probability_max").optInt(0, 0))
+                }
+            } catch (e: Exception) { Log.w("Jarvis", "briefing weather failed", e); null }
+        }
+        val events = async(Dispatchers.IO) { runCatching { reader.todaysEvents() }.getOrElse { Log.w("Jarvis", "calendar read failed", it); emptyList() } }
+        val missed = async(Dispatchers.IO) { runCatching { reader.missedCalls() }.getOrElse { Log.w("Jarvis", "call log read failed", it); emptyList() } }
+        val (pct, charging) = reader.battery()
+        Reply(Briefing.compose(Briefing.Facts(System.currentTimeMillis(), weather.await(), events.await(), pct, charging,
+            missed.await(), runCatching { reader.nextAlarm() }.getOrNull())))
     }
 
     private fun describe(code: Int) = when (code) {
@@ -633,13 +664,15 @@ class Brain(private val context: Context, private val queued: Boolean = false) {
 
     companion object {
         /** For work that outlives one command, like pressing keys a few seconds into a call. */
+        private val http = OkHttpClient()
+
         private val background = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
         /** Commands that never need the AI: they run instantly on the phone even when online. */
         val DEFAULT_FAST = setOf(
             "stop", "time", "date", "alarm", "timer", "pomodoro", "break_timer", "tea_timer", "egg_timer", "nap_timer",
             "plank_timer", "show_alarms", "show_timers", "snooze", "media_pause", "media_resume", "media_next", "media_previous",
-            "flashlight", "volume", "battery", "status_report", "dnd_on", "dnd_off", "ringer_on", "silent", "vibrate",
+            "flashlight", "volume", "battery", "status_report", "good_morning", "dnd_on", "dnd_off", "ringer_on", "silent", "vibrate",
             "coin", "dice", "random_number", "open_app", "switch_model", "camera", "selfie", "call_number", "call_contact",
             "hang_up", "answer_call", "press_keys", "screenshot", "lock_phone", "go_back", "go_home", "wifi", "bluetooth", "settings", "whats_new",
         )
