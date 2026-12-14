@@ -397,6 +397,8 @@ class MainActivity : ComponentActivity() {
             Triple("Calls (place, answer and hang up)", phonePerms.all { granted(it) }) { onPerms(phonePerms) },
             Triple("Contacts (call and text by name)", granted(Manifest.permission.READ_CONTACTS)) { onPerms(arrayOf(Manifest.permission.READ_CONTACTS)) },
             Triple("Send texts", granted(Manifest.permission.SEND_SMS)) { onPerms(arrayOf(Manifest.permission.SEND_SMS)) },
+            Triple("Calendar (good morning briefing)", granted(Manifest.permission.READ_CALENDAR)) { onPerms(arrayOf(Manifest.permission.READ_CALENDAR)) },
+            Triple("Call history (missed calls in the briefing)", granted(Manifest.permission.READ_CALL_LOG)) { onPerms(arrayOf(Manifest.permission.READ_CALL_LOG)) },
             Triple("Jarvis Hands (press keys in calls, use other apps)", handsOn()) {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             },

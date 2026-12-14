@@ -168,3 +168,11 @@ Jarvis set a timer for thirty five minutes	timer	timer=2100
 Jarvis set an alarm for six forty five pm	alarm	alarm=18:45
 Jarvis set an alarm for midnight	alarm	alarm=0:00
 Jarvis set a timer for seventeen minutes	timer	timer=1020
+Good morning, Jarvis	good_morning
+Morning Jarvis	good_morning
+yo Jarvis good morning sir	good_morning
+Jarvis give me my morning briefing	good_morning
+Jarvis brief me	good_morning
+hey Jarvis what's the daily briefing	good_morning
+Jarvis daily rundown	good_morning
+Jarvis I'm awake	good_morning

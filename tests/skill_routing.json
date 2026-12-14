@@ -1331,6 +1331,30 @@
   "skill": "good_morning"
  },
  {
+  "say": "Jarvis, good morning",
+  "skill": "good_morning"
+ },
+ {
+  "say": "morning briefing",
+  "skill": "good_morning"
+ },
+ {
+  "say": "give me my morning briefing",
+  "skill": "good_morning"
+ },
+ {
+  "say": "brief me",
+  "skill": "good_morning"
+ },
+ {
+  "say": "good morning sir",
+  "skill": "good_morning"
+ },
+ {
+  "say": "I'm awake, Jarvis",
+  "skill": "good_morning"
+ },
+ {
   "say": "good night",
   "skill": "good_night"
  },
