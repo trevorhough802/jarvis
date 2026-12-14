@@ -24,6 +24,30 @@ object Parsers {
 
     private fun num(s: String): Int? = s.toIntOrNull() ?: numberWords[s.lowercase()]
 
+    private val units = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+    private val teens = listOf("ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
+    private val tens = listOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
+    private val spokenNumber = Regex(
+        "\\b(?:(${tens.joinToString("|")})(?:[- ](${units.joinToString("|")}))?|(${teens.joinToString("|")})|(${units.joinToString("|")}))\\b"
+    )
+
+    /**
+     * Spoken numbers to digits, so the parsers read them like typed ones:
+     * "twenty five minutes" -> "25 minutes", "seven thirty" -> "7 30", "seven oh five" -> "7 05".
+     * Leaves "a" and "an" alone ("an hour and a half" still works).
+     */
+    fun digits(text: String): String {
+        val t = spokenNumber.replace(text.lowercase()) { m ->
+            val (ten, unit, teen, single) = m.destructured
+            when {
+                ten.isNotEmpty() -> ((tens.indexOf(ten) + 2) * 10 + (units.indexOf(unit) + 1)).toString()
+                teen.isNotEmpty() -> (teens.indexOf(teen) + 10).toString()
+                else -> (units.indexOf(single) + 1).toString()
+            }
+        }
+        return t.replace(Regex("\\b(\\d{1,2}) (?:oh|o) (\\d)\\b"), "$1 0$2")
+    }
+
     private const val COUNT = "\\d+(?:\\.\\d+)?|forty five|an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|sixty|ninety"
     private val durationRe = Regex("\\b($COUNT)(\\s+and\\s+a\\s+half)?\\s*(hours?|hrs?|minutes?|mins?|seconds?|secs?)\\b(\\s+and\\s+a\\s+half\\b)?")
 
@@ -32,7 +56,7 @@ object Parsers {
      * Halves: "two and a half minutes" -> 150, "a minute and a half" -> 90, "1.5 hours" -> 5400.
      */
     fun timerSeconds(text: String): Int? {
-        val t = text.lowercase()
+        val t = digits(text)
         if (Regex("half an? hour").containsMatchIn(t)) return 1800
         if (Regex("quarter of an? hour").containsMatchIn(t)) return 900
         var total = 0.0
@@ -53,7 +77,11 @@ object Parsers {
 
     /** "alarm for 7:30 pm" -> (19, 30). "6 in the morning" -> (6, 0). Returns null if no time found. */
     fun alarmTime(text: String): Pair<Int, Int>? {
-        val t = text.lowercase().replace(".", "")
+        val t = digits(text).replace(".", "")
+        if (!t.any { it.isDigit() }) {
+            if (Regex("\\bnoon\\b").containsMatchIn(t)) return 12 to 0
+            if (Regex("\\bmidnight\\b").containsMatchIn(t)) return 0 to 0
+        }
         val re = Regex("\\b(\\d{1,2})(?::(\\d{2})|\\s(\\d{2})\\b)?\\s*(am|pm|a m|p m)?")
         val m = re.find(timePart(t)) ?: re.find(t) ?: return null
         var h = m.groupValues[1].toInt()

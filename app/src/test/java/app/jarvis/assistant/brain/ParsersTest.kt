@@ -35,6 +35,23 @@ class ParsersTest {
         assertNull(Parsers.alarmTime("set an alarm"))
     }
 
+    @Test fun spokenNumberWords() {
+        assertEquals(1500, Parsers.timerSeconds("set a timer for twenty five minutes"))
+        assertEquals(2100, Parsers.timerSeconds("set a timer for thirty-five minutes"))
+        assertEquals(1020, Parsers.timerSeconds("timer for seventeen minutes"))
+        assertEquals(3900, Parsers.timerSeconds("timer for one hour five minutes"))
+        assertEquals(5400, Parsers.timerSeconds("timer for an hour and a half"))
+        assertEquals(7 to 30, Parsers.alarmTime("wake me up at seven thirty"))
+        assertEquals(18 to 45, Parsers.alarmTime("set an alarm for six forty five pm"))
+        assertEquals(7 to 5, Parsers.alarmTime("alarm for seven oh five"))
+        assertEquals(19 to 0, Parsers.alarmTime("set an alarm for seven o'clock tonight"))
+        assertEquals(12 to 0, Parsers.alarmTime("set an alarm for noon"))
+        assertEquals(0 to 0, Parsers.alarmTime("set an alarm for midnight"))
+        assertEquals(16 to 0, Parsers.alarmTime("alarm for 4 in the afternoon"))
+        assertEquals("set a timer for 25 minutes", Parsers.digits("set a timer for twenty five minutes"))
+        assertEquals("someone said a word", Parsers.digits("someone said a word"))
+    }
+
     @Test fun apps() {
         assertEquals("spotify", Parsers.appName("open spotify"))
         assertEquals("google maps", Parsers.appName("launch the google maps app"))
