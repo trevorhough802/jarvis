@@ -1497,5 +1497,38 @@
  {
   "say": "go home",
   "skill": "go_home"
+ },
+ {
+  "say": "Jarvis, decline the call",
+  "skill": "hang_up"
+ },
+ {
+  "say": "send it to voicemail",
+  "skill": "hang_up"
+ },
+ {
+  "say": "stop talking",
+  "skill": "stop"
+ },
+ {
+  "say": "cancel that",
+  "skill": "stop"
+ },
+ {
+  "say": "remind me at 5 pm to feed the dog",
+  "skill": "reminder",
+  "query": "feed the dog"
+ },
+ {
+  "say": "how much time is left",
+  "skill": "show_timers"
+ },
+ {
+  "say": "what's the temperature",
+  "skill": "weather"
+ },
+ {
+  "say": "is it hot in here",
+  "skill": null
  }
 ]

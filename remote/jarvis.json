@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "whats_new": "Say good morning and I'll give you a quick briefing: the weather, what's on your calendar today, battery, any missed calls and your next alarm.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -27,7 +27,7 @@
       "category": "Basics",
       "tier": "common",
       "patterns": [
-        "^(stop|cancel|never ?mind|nothing|forget it|shut up|be quiet|that'?s all|no thanks?( you)?|nope)$"
+        "^(stop|cancel|never ?mind|nothing|forget it|forget about it|shut up|be quiet|quiet|hush|stop talking|cancel that|scratch that|that'?s all|that'?s it|that'?s enough|enough|nothing else|no thanks?( you)?|nope)$"
       ],
       "action": "stop"
     },
@@ -107,6 +107,7 @@
       "tier": "common",
       "patterns": [
         "^(?:please )?remind me (?:to|about|that) (?<q>.+?)(?: (?:at|tomorrow|tonight|this|in the|on|by) .*)?$",
+        "^(?:please )?remind me (?:(?:tomorrow|tonight|this (?:morning|afternoon|evening)) )?(?:at \\S+(?: [ap]\\.? ?m\\.?| o'?clock| tomorrow| tonight)? )?to (?<q>.+)$",
         "^(?:set|create|make) (?:a|me a) reminder (?:to|for|about) (?<q>.+?)(?: (?:at|tomorrow|tonight|this|in the|on|by) .*)?$"
       ],
       "action": "alarm",
@@ -267,6 +268,7 @@
       "tier": "common",
       "patterns": [
         "\\b(how (much time|long) is left|time left) on (my |the )?timer\\b",
+        "^how (?:much time|long)(?: do i have)? (?:is )?left$",
         "\\bhow many timers\\b",
         "\\b(show|check|cancel|stop|delete) (my |the )?timers?\\b"
       ],
@@ -649,7 +651,7 @@
       "tier": "common",
       "patterns": [
         "\\b(?:weather|forecast|temperature)(?: like)? (?:in|for|at) (?<q>(?!the (?:morning|afternoon|evening|weekend)|today|tomorrow|tonight|this |next |now)[a-z].+?)(?: today| tomorrow| this week| right now)?$",
-        "\\bis it (?:raining|snowing|hot|cold) in (?<q>.+)"
+        "\\bis it (?:raining|snowing|hot|cold) in (?!here\\b)(?<q>.+)"
       ],
       "action": "open_url",
       "params": {
@@ -700,6 +702,7 @@
         "\\b(is it|will it) (going to )?(rain|snow)\\b",
         "\\bhow (hot|cold|warm) is it\\b",
         "\\btemperature (outside|today|tomorrow)\\b",
+        "^(?:what'?s|what is) the temperature(?: (?:outside|out there|right now|now))?$|\\bis it (?:cold|hot|warm|chilly|freezing) (?:outside|out)\\b",
         "\\bdo i need (an umbrella|a jacket|a coat)\\b",
         "\\bwhat should i wear\\b"
       ],
@@ -712,7 +715,9 @@
       "category": "Calls & messages",
       "tier": "common",
       "patterns": [
-        "^(?:please )?(?:hang up|end (?:the |this )?call|hang up (?:the |this )?(?:call|phone))(?: now)?$"
+        "^(?:please )?(?:hang up|end (?:the |this )?call|hang up (?:the |this )?(?:call|phone))(?: now)?$",
+        "^(?:please )?(?:decline|reject|ignore|dismiss) (?:the |this |that )?(?:phone )?call(?: now)?$",
+        "^(?:please )?(?:decline|reject)(?: it)?$|^send (?:it|them|the call|this call) to voice ?mail$"
       ],
       "action": "hang_up"
     },
@@ -1726,7 +1731,7 @@
       "tier": "less_common",
       "patterns": [
         "\\b(?:take|grab|capture) a screen ?shot\\b",
-        "^screen ?shot$"
+        "^screen ?shot(?: (?:this|that|it|the screen))?$"
       ],
       "action": "hands",
       "params": {
@@ -1743,7 +1748,7 @@
       "category": "Phone",
       "tier": "less_common",
       "patterns": [
-        "^(?:please )?lock (?:my |the )?(?:phone|screen)$"
+        "^(?:please )?lock (?:my |the )?(?:phone|screen)$|^(?:please )?lock it$"
       ],
       "action": "hands",
       "params": {

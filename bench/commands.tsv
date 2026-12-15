@@ -145,6 +145,32 @@ Jarvis when is sunset	sun_times
 Jarvis order me an Uber	rideshare_uber
 Jarvis where's my package	track_package
 Jarvis turn the brightness down	brightness
+# Everyday short commands that went to the AI instead of acting, added 2026-12-14 13h.
+Jarvis decline the call	hang_up
+Jarvis reject the call	hang_up
+Jarvis ignore this call	hang_up
+Jarvis decline it	hang_up
+Jarvis send it to voicemail	hang_up
+Jarvis cancel that	stop
+Jarvis stop talking	stop
+Jarvis that's it	stop
+Jarvis that's enough	stop
+Jarvis scratch that	stop
+Jarvis forget about it	stop
+Jarvis quiet	stop
+Jarvis remind me at 5 pm to feed the dog	reminder	alarm=17:00
+Jarvis remind me tomorrow at 8 am to call the bank	reminder	alarm=8:00
+Jarvis remind me tonight to take my vitamins	reminder
+Jarvis how much time is left	show_timers
+Jarvis how long is left	show_timers
+Jarvis what's the temperature	weather
+Jarvis what's the temperature outside	weather
+Jarvis is it cold outside	weather
+Jarvis lock it	lock_phone
+Jarvis screenshot this	screenshot
+Jarvis how long is left in the Patriots game	ai
+Jarvis is it hot in here or is it just me	ai
+Jarvis ignore the last thing I said	ai
 Jarvis set a timer for 90 seconds	timer	timer=90
 Jarvis set a timer for 45 minutes	timer	timer=2700
 Jarvis set a timer for fifteen minutes	timer	timer=900
