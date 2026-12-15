@@ -77,7 +77,7 @@ object Parsers {
 
     /** "alarm for 7:30 pm" -> (19, 30). "6 in the morning" -> (6, 0). Returns null if no time found. */
     fun alarmTime(text: String): Pair<Int, Int>? {
-        val t = digits(text).replace(".", "")
+        val t = relativeTime(digits(text).replace(".", ""))
         if (!t.any { it.isDigit() }) {
             if (Regex("\\bnoon\\b").containsMatchIn(t)) return 12 to 0
             if (Regex("\\bmidnight\\b").containsMatchIn(t)) return 0 to 0
@@ -93,6 +93,28 @@ object Parsers {
         if (am && h == 12) h = 0
         if (h > 23 || min > 59) return null
         return h to min
+    }
+
+    private val pastRe = Regex("\\b(?:a )?(half|quarter|\\d{1,2})(?: minutes?)? (?:past|after) (\\d{1,2})\\b(?!:)")
+    private val toRe = Regex("\\b(?:a )?(quarter|\\d{1,2})(?: minutes?)? (to|till|til|before|of) (\\d{1,2})\\b(?!:)")
+
+    /**
+     * Clock phrases people say out loud, rewritten as "H:MM" so the alarm parser reads them:
+     * "half past 6" -> "6:30", "quarter to 7" -> "6:45", "10 after 5" -> "5:10", "20 to 8" -> "7:40".
+     * Minutes must be 1..30 (with "to") or 1..59 (with "past") and the hour 1..12, so "2 pills at 9" is left alone. "of" only counts in "quarter of 7".
+     */
+    fun relativeTime(text: String): String {
+        fun minutes(w: String) = when (w) { "half" -> 30; "quarter" -> 15; else -> w.toInt() }
+        var t = pastRe.replace(text) { m ->
+            val min = minutes(m.groupValues[1]); val h = m.groupValues[2].toInt()
+            if (min in 1..59 && h in 1..12) "$h:${min.toString().padStart(2, '0')}" else m.value
+        }
+        t = toRe.replace(t) { m ->
+            val min = minutes(m.groupValues[1]); val h = m.groupValues[3].toInt()
+            val of = m.groupValues[2] == "of" && m.groupValues[1] != "quarter" // "2 of 3" is not a time
+            if (!of && min in 1..30 && h in 1..12) "${if (h == 1) 12 else h - 1}:${(60 - min).toString().padStart(2, '0')}" else m.value
+        }
+        return t
     }
 
     /** The words after the last " for " or " at ": "remind me to take 2 pills at 9 pm" -> "9 pm". */

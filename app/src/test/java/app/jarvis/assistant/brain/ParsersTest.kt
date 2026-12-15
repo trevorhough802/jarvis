@@ -73,6 +73,20 @@ class ParsersTest {
         assert(Parsers.similarity("Spotify", "spotty fy") > 0.5)
     }
 
+    @Test fun clockPhrases() {
+        assertEquals(6 to 30, Parsers.alarmTime("wake me up at half past six"))
+        assertEquals(6 to 45, Parsers.alarmTime("set an alarm for quarter to seven"))
+        assertEquals(19 to 15, Parsers.alarmTime("set an alarm for a quarter past seven tonight"))
+        assertEquals(5 to 10, Parsers.alarmTime("alarm for ten after five"))
+        assertEquals(7 to 40, Parsers.alarmTime("wake me up at twenty to eight"))
+        assertEquals(12 to 55, Parsers.alarmTime("alarm for 5 minutes to 1"))
+        assertEquals(17 to 45, Parsers.alarmTime("remind me to call mom at quarter of 6 pm"))
+        assertEquals(8 to 25, Parsers.alarmTime("set an alarm for twenty five past eight"))
+        assertEquals(21 to 0, Parsers.alarmTime("remind me to take 2 of my pills at 9 pm"))
+        assertEquals("2 of 3", Parsers.relativeTime("2 of 3"))
+        assertEquals("5:30", Parsers.relativeTime("5:30"))
+    }
+
     @Test fun durations() {
         assertEquals("1 hour and 10 minutes", Parsers.spokenDuration(4200))
         assertEquals(40, Parsers.percent("set volume to 40 percent"))
