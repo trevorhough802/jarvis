@@ -505,7 +505,7 @@
         "^(?:let's go|head) to (?<q>.+)",
         "^(?:navigate|take me|directions) (?<q>home|to work|work)$",
         "^(?:get|show|find) me (?:the )?directions(?: to| towards)? (?<q>.+)",
-        "^how (?:do|can) i (?:get|drive) to (?<q>.+)"
+        "^how (?:do|can) i (?:get|drive) to (?<q>(?!.*\\b(?:by (?:bus|train|subway|transit|metro|foot|bike)|on foot|walking)\\b).+)"
       ],
       "action": "open_url",
       "params": {
