@@ -119,6 +119,52 @@ Jarvis add milk to my shopping list	shopping_list
 Jarvis take a note buy batteries	note
 Jarvis remind me to call the dentist at 3 pm	reminder
 Jarvis what's on my calendar today	calendar_view
+Jarvis turn my wifi back on	wifi
+Jarvis turn off bluetooth	bluetooth
+Jarvis kill the flashlight	flashlight
+Jarvis I need some light	flashlight
+Jarvis shut off the torch	flashlight
+Jarvis turn the screen brightness all the way up	brightness
+Jarvis dim the screen	brightness
+Jarvis turn off do not disturb	dnd_off
+Jarvis put my phone on vibrate	vibrate
+Jarvis take my phone off silent	ringer_on
+Jarvis can you take the phone off vibrate	ringer_on
+Jarvis turn the ringer back on	ringer_on
+Jarvis what's my battery percentage	battery
+Jarvis how much charge is left	battery
+Jarvis grab a screenshot	screenshot
+Jarvis capture the screen	screenshot
+Jarvis skip this song	media_next
+Jarvis next track	media_next
+Jarvis play the last song again	media_previous
+Jarvis go back a song	media_previous
+Jarvis stop the music	media_pause
+Jarvis unpause	media_resume
+Jarvis give mom a call	call_contact
+Jarvis send a text to Mike saying I'll be there in ten	text_contact
+Jarvis get me directions to Walmart	navigate
+Jarvis show me directions to the nearest Starbucks	navigate
+Jarvis how do I get to the airport	navigate
+Jarvis put eggs on the grocery list	shopping_list
+Jarvis add bread and butter to my shopping list	shopping_list
+Jarvis write down that the meeting moved to Friday	note
+Jarvis write this down the garage code is 4512	note
+Jarvis write down eggs on my shopping list	shopping_list
+Jarvis make a note to call the dentist	note
+Jarvis what alarms do I have	show_alarms
+Jarvis what alarms are set for tomorrow	show_alarms
+Jarvis snooze the alarm	snooze
+Jarvis what's today	date
+Jarvis what year is it	date
+Jarvis what's today's weather	weather
+Jarvis I'm heading to bed	good_night
+Jarvis ok I'm going to sleep now	good_night
+Jarvis turn on airplane mode	airplane
+Jarvis turn on dark mode	dark_mode
+Jarvis do I have any missed calls	missed_calls
+Jarvis what song is this	identify_song
+Jarvis call 911	emergency
 Jarvis show my alarms	show_alarms
 Jarvis snooze	snooze
 Jarvis how many timers do I have	show_timers

@@ -787,6 +787,50 @@
   "skill": "brightness"
  },
  {
+  "say": "get me directions to Walmart",
+  "skill": "navigate",
+  "query": "walmart"
+ },
+ {
+  "say": "how do I get to the airport",
+  "skill": "navigate",
+  "query": "the airport"
+ },
+ {
+  "say": "write down that the meeting moved to Friday",
+  "skill": "note",
+  "query": "the meeting moved to friday"
+ },
+ {
+  "say": "write down eggs on my shopping list",
+  "skill": "shopping_list",
+  "query": "eggs"
+ },
+ {
+  "say": "take my phone off silent",
+  "skill": "ringer_on"
+ },
+ {
+  "say": "capture the screen",
+  "skill": "screenshot"
+ },
+ {
+  "say": "what alarms do I have",
+  "skill": "show_alarms"
+ },
+ {
+  "say": "I'm heading to bed",
+  "skill": "good_night"
+ },
+ {
+  "say": "what's today",
+  "skill": "date"
+ },
+ {
+  "say": "what's today's weather",
+  "skill": "weather"
+ },
+ {
   "say": "make the screen dimmer",
   "skill": "brightness"
  },
