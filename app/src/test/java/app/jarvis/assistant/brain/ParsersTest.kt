@@ -45,6 +45,25 @@ class ParsersTest {
         assertNull(Parsers.alarmTime("set an alarm"))
     }
 
+    @Test fun alarmClockPhrases() {
+        assertEquals(7 to 30, Parsers.alarmTime("wake me up at half past seven"))
+        assertEquals(18 to 15, Parsers.alarmTime("set an alarm for quarter past six pm"))
+        assertEquals(7 to 45, Parsers.alarmTime("alarm for a quarter to eight in the morning"))
+        assertEquals(12 to 45, Parsers.alarmTime("set an alarm for quarter to one"))
+        assertEquals(21 to 30, Parsers.alarmTime("alarm for half past 9 tonight"))
+    }
+
+    @Test fun volumeLevels() {
+        assertEquals(50, Parsers.percent("set the volume to 50"))
+        assertEquals(50, Parsers.percent("set volume to fifty percent"))
+        assertEquals(100, Parsers.percent("volume to a hundred percent"))
+        assertEquals(30, Parsers.percent("turn the volume down to thirty"))
+        assertEquals(50, Parsers.percent("put the volume at half"))
+        assertEquals(80, Parsers.percent("volume to 80%"))
+        assertNull(Parsers.percent("turn the volume up"))
+        assertNull(Parsers.percent("turn it down"))
+    }
+
     @Test fun spokenNumberWords() {
         assertEquals(1500, Parsers.timerSeconds("set a timer for twenty five minutes"))
         assertEquals(2100, Parsers.timerSeconds("set a timer for thirty-five minutes"))

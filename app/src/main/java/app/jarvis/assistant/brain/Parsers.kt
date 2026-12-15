@@ -77,7 +77,7 @@ object Parsers {
 
     /** "alarm for 7:30 pm" -> (19, 30). "6 in the morning" -> (6, 0). Returns null if no time found. */
     fun alarmTime(text: String): Pair<Int, Int>? {
-        val t = digits(text).replace(".", "")
+        val t = clockPhrases(digits(text).replace(".", ""))
         if (!t.any { it.isDigit() }) {
             if (Regex("\\bnoon\\b").containsMatchIn(t)) return 12 to 0
             if (Regex("\\bmidnight\\b").containsMatchIn(t)) return 0 to 0
@@ -94,6 +94,15 @@ object Parsers {
         if (h > 23 || min > 59) return null
         return h to min
     }
+
+    /** "half past 7" -> "7:30", "quarter past 6" -> "6:15", "quarter to 8" -> "7:45". */
+    private fun clockPhrases(t: String): String = t
+        .replace(Regex("\\bhalf past (\\d{1,2})\\b"), "$1:30")
+        .replace(Regex("\\b(?:a )?quarter (?:past|after) (\\d{1,2})\\b"), "$1:15")
+        .replace(Regex("\\b(?:a )?quarter (?:to|till|til|of) (\\d{1,2})\\b")) { m ->
+            val h = m.groupValues[1].toInt()
+            if (h !in 1..24) m.value else "${if (h == 1) 12 else h - 1}:45"
+        }
 
     /** The words after the last " for " or " at ": "remind me to take 2 pills at 9 pm" -> "9 pm". */
     private fun timePart(t: String): String {
@@ -133,9 +142,18 @@ object Parsers {
         return prev[b.length]
     }
 
-    /** "set volume to 40 percent" -> 40 */
-    fun percent(text: String): Int? =
-        Regex("(\\d{1,3})\\s*(%|percent)").find(text.lowercase())?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 100)
+    /**
+     * "set volume to 40 percent" -> 40. Also spoken numbers ("fifty percent", "a hundred percent"),
+     * a bare level after "to"/"at" ("volume to 30") and "half" ("volume to half") -> 50.
+     * Returns null for relative changes ("turn it up") so the caller nudges the volume instead.
+     */
+    fun percent(text: String): Int? {
+        val t = digits(text.lowercase().replace(Regex("\\b(?:one|a) hundred\\b"), "100"))
+        val n = Regex("(\\d{1,3})\\s*(%|percent|per cent)").find(t)?.groupValues?.get(1)
+            ?: Regex("\\b(?:to|at)\\s+(\\d{1,3})\\s*$").find(t)?.groupValues?.get(1)
+            ?: if (Regex("\\b(?:to|at)\\s+(?:half(?:way)?|the halfway point)\\b").containsMatchIn(t)) "50" else null
+        return n?.toIntOrNull()?.coerceIn(0, 100)
+    }
 
     fun spokenDuration(seconds: Int): String {
         val h = seconds / 3600; val m = (seconds % 3600) / 60; val s = seconds % 60

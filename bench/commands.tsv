@@ -47,6 +47,14 @@ Jarvis mute	volume
 Jarvis louder	volume
 Jarvis turn it down	volume
 Jarvis volume to 80%	volume	percent=80
+Jarvis set the volume to 50	volume	percent=50
+Jarvis set volume to fifty percent	volume	percent=50
+Jarvis turn the volume down to thirty	volume	percent=30
+Jarvis put the volume at half	volume	percent=50
+Jarvis volume to a hundred percent	volume	percent=100
+Jarvis wake me up at half past seven	alarm	alarm=7:30
+Jarvis set an alarm for quarter to eight in the morning	alarm	alarm=7:45
+Jarvis set an alarm for quarter past six pm	alarm	alarm=18:15
 Jarvis switch to Claude	switch_model
 Jarvis use gemini	switch_model
 Jarvis change to chat gpt	switch_model
