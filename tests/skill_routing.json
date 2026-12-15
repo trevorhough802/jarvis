@@ -1355,6 +1355,14 @@
   "skill": "good_morning"
  },
  {
+  "say": "Jarvis, how does my day look?",
+  "skill": "good_morning"
+ },
+ {
+  "say": "walk me through my day",
+  "skill": "good_morning"
+ },
+ {
   "say": "good night",
   "skill": "good_night"
  },
