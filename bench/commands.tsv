@@ -25,6 +25,13 @@ Jarvis remind me in 20 minutes	timer	timer=1200
 Jarvis start a countdown for five minutes	timer	timer=300
 Jarvis set a 5 minute timer	timer	timer=300
 Jarvis set a timer for two and a half minutes	timer	timer=150
+Jarvis give me three ideas for dinner tonight	ai
+hey Jarvis what's a good recipe for chili	recipe
+yo Jarvis list some movies like Interstellar	ai
+Jarvis what are the steps to reset my router	ai
+Jarvis explain how a heat pump works in a few bullet points	ai
+Jarvis what's the score of the Eagles game	sports
+Jarvis, how far is the moon from earth in miles	ai
 Jarvis, open Spotify	open_app	app=spotify
 hey Jarvis launch the google maps app	open_app	app=google maps
 Jarvis open YouTube please	open_app	app=youtube
@@ -137,6 +144,11 @@ hey Jarvis morning update	good_morning
 Jarvis let's hear the morning briefing	good_morning
 morning boss	good_morning
 Jarvis what's my day look like	good_morning
+Jarvis how does my day look	good_morning
+Hey Jarvis, what does my day look like today	good_morning
+Jarvis how's my day looking	good_morning
+Jarvis walk me through my day	good_morning
+Jarvis how was my day	ai
 Jarvis good night	good_night
 Jarvis I'm home	im_home
 Jarvis who are you	who_are_you

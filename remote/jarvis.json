@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "whats_new": "Say good morning and I'll give you a quick briefing: the weather, what's on your calendar today, battery, any missed calls and your next alarm.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -2444,7 +2444,9 @@
         "^(top of the )?morning to (you|ya)$",
         "^i'?m (up|awake)$",
         "^(give me |let'?s (hear|have) )?(my |the |a )?(morning|daily) (briefing|brief|rundown|update)$",
-        "^(brief me|what'?s the (morning |daily )?(briefing|rundown))$"
+        "^(brief me|what'?s the (morning |daily )?(briefing|rundown))$",
+        "^(?:what'?s|what does|how'?s|how does) my day (?:look(?:ing)?(?: like)?|shaping up)(?: today)?$",
+        "^(?:run|walk) me through (?:my|the) day$"
       ],
       "action": "briefing"
     },
