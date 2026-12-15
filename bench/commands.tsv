@@ -133,6 +133,10 @@ Jarvis roll a dice	dice
 Jarvis thanks	thanks
 Jarvis thank you	thanks
 Jarvis good morning	good_morning
+hey Jarvis morning update	good_morning
+Jarvis let's hear the morning briefing	good_morning
+morning boss	good_morning
+Jarvis what's my day look like	good_morning
 Jarvis good night	good_night
 Jarvis I'm home	im_home
 Jarvis who are you	who_are_you
