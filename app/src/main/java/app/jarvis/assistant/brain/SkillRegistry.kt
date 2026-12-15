@@ -83,8 +83,18 @@ object SkillRegistry {
 
     fun match(text: String): Skill? = route(text)?.first
 
-    /** The first skill whose pattern matches, plus the part of the command it acts on (see Parsers.query). */
+    /**
+     * The first skill whose pattern matches, plus the part of the command it acts on (see Parsers.query).
+     * Polite wrapping is ignored first ("can you hang up please" -> "hang up"); if that finds nothing,
+     * the command is tried exactly as said.
+     */
     fun route(text: String): Pair<Skill, String>? {
+        val bare = Parsers.unwrap(text)
+        if (bare != text) firstMatch(bare)?.let { return it }
+        return firstMatch(text)
+    }
+
+    private fun firstMatch(text: String): Pair<Skill, String>? {
         for (s in skills) {
             val p = s.patterns.firstOrNull { it.containsMatchIn(text) } ?: continue
             return s to Parsers.query(p, text)

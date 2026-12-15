@@ -146,6 +146,27 @@ object Parsers {
         return parts.joinToString(" and ")
     }
 
+    private val politeStart = Regex(
+        "^(?:(?:can|could|will|would) you(?! rather\\b)|please|go ahead and|i need you to|i want you to)[,]?\\s+",
+        RegexOption.IGNORE_CASE,
+    )
+    private val politeEnd = Regex("[,]?\\s+(?:please|for me|right now|now|thanks|thank you)$", RegexOption.IGNORE_CASE)
+
+    /**
+     * The command without polite wrapping, so skills that expect a bare command still match:
+     * "can you hang up please" -> "hang up", "could you call mom for me" -> "call mom".
+     * Used only for picking a skill; the AI still hears exactly what was said.
+     */
+    fun unwrap(text: String): String {
+        var t = text.trim()
+        repeat(3) {
+            val next = t.replace(politeStart, "").replace(politeEnd, "").trim()
+            if (next.isEmpty() || next == t) return t
+            t = next
+        }
+        return t
+    }
+
     /**
      * The part of a command a skill acts on. Skill patterns mark it with a named group "q":
      * "(?<q>.+) on youtube" turns "play lofi beats on youtube" into "lofi beats".

@@ -176,3 +176,37 @@ Jarvis brief me	good_morning
 hey Jarvis what's the daily briefing	good_morning
 Jarvis daily rundown	good_morning
 Jarvis I'm awake	good_morning
+# Polite wrappers around phone actions ("can you ...", "... please"), added 2026-12-14.
+Jarvis can you call mom	call_contact
+hey Jarvis could you call Dad for me	call_contact
+Jarvis can you hang up	hang_up
+Jarvis hang up please	hang_up
+Jarvis could you answer the phone	answer_call
+Jarvis can you press 1	press_keys
+Jarvis please press 2 for billing	press_keys
+Jarvis can you text Sarah	text_contact
+Jarvis can you remind me to take out the trash at 8 pm	reminder
+Jarvis lock my phone please	lock_phone
+Jarvis can you lock the screen	lock_phone
+Jarvis next song please	media_next
+Jarvis can you skip this song	media_next
+Jarvis pause the music please	media_pause
+Jarvis could you pause	media_pause
+Jarvis play the previous song please	media_previous
+Jarvis resume the music please	media_resume
+Jarvis can you go back a page	go_back
+Jarvis go to the home screen please	go_home
+Jarvis can you take a screenshot	screenshot
+Jarvis can you snooze it	snooze
+Jarvis do not disturb please	dnd_on
+Jarvis can you add milk to my shopping list	shopping_list
+Jarvis can you hang up the call now	hang_up
+Jarvis can you dial 5 5 5 1 2 3 4	call_number
+Jarvis can you open settings	settings
+Jarvis would you take a note that the wifi password is on the fridge	note
+Jarvis can you call 911	emergency
+Jarvis can you tell me a joke	joke
+Jarvis can you hear me	ai
+Jarvis would you rather fight one horse sized duck or a hundred duck sized horses	would_you_rather
+Jarvis no thank you	stop
+Jarvis can you play despacito please	spotify
