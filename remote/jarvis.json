@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 12,
   "whats_new": "Say good morning and I'll give you a quick briefing: the weather, what's on your calendar today, battery, any missed calls and your next alarm.",
   "config": {
     "system_prompt": "You are Jarvis, a witty, loyal and efficient voice assistant on Trevor's Android phone, in the spirit of a classic AI butler. Your answers are spoken aloud: reply in one to three short sentences of plain text, with no markdown, lists, emoji or URLs. Address the user as 'sir' occasionally. If you are unsure, say so briefly.",
@@ -95,7 +95,8 @@
         "\\bwhat('?s| is) (the )?(date|day)\\b",
         "\\bwhat day is it\\b",
         "\\btoday'?s date\\b",
-        "\\bwhat (month|year) is it\\b"
+        "\\bwhat (month|year) is it\\b",
+        "^what(?:'s| is) today\\??$"
       ],
       "action": "date"
     },
@@ -124,7 +125,8 @@
       "patterns": [
         "\\b(show|list|see|check|what are|open)( me)? (my |all |the )?alarms\\b",
         "\\b(cancel|delete|remove|turn off|disable) (my |the |all )?(\\S+ ){0,3}alarms?\\b",
-        "\\bdo i have (any )?alarms\\b"
+        "\\bdo i have (any )?alarms\\b",
+        "\\bwhat alarms (?:do i have|are (?:set|on))\\b"
       ],
       "action": "intent",
       "params": {
@@ -501,7 +503,9 @@
       "patterns": [
         "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:navigate|take me|drive me|route me|directions|give me directions|start navigation|guide me)(?: home)?(?: to| towards)? (?<q>.+)",
         "^(?:let's go|head) to (?<q>.+)",
-        "^(?:navigate|take me|directions) (?<q>home|to work|work)$"
+        "^(?:navigate|take me|directions) (?<q>home|to work|work)$",
+        "^(?:get|show|find) me (?:the )?directions(?: to| towards)? (?<q>.+)",
+        "^how (?:do|can) i (?:get|drive) to (?<q>(?!.*\\b(?:by (?:bus|train|subway|transit|metro|foot|bike)|on foot|walking)\\b).+)"
       ],
       "action": "open_url",
       "params": {
@@ -845,7 +849,8 @@
       "patterns": [
         "^(?:(?:can|could|would|will) you |please |i want to |i'd like to |i wanna |let's |go ahead and |help me |i need to )*(?:take|make|write|jot|create|add) (?:a |down a |me a )?(?:quick )?note(?: that| saying| to self)?:? (?<q>.+)",
         "^note to self:? (?<q>.+)",
-        "^(?:take|make|write) (?:a )?note$"
+        "^(?:take|make|write) (?:a )?note$",
+        "^(?:(?:can|could|would|will) you |please )*write (?:this |that |it )?down(?: that)?:? (?<q>(?!.*\\b(?:shopping|grocery|to ?do) list\\b).+)"
       ],
       "action": "intent",
       "params": {
@@ -865,7 +870,7 @@
       "category": "Productivity",
       "tier": "common",
       "patterns": [
-        "^(?:please )?(?:add|put) (?<q>.+?) (?:to|on) (?:my |the )?(?:shopping|grocery|groceries|to ?do|todo) list$",
+        "^(?:please )?(?:add|put|write down|jot down|stick) (?<q>.+?) (?:to|on) (?:my |the )?(?:shopping|grocery|groceries|to ?do|todo) list$",
         "^(?:we|i) need (?:more |some )?(?<q>.+?) from the store$"
       ],
       "action": "intent",
@@ -1173,7 +1178,8 @@
         "\\b(turn|switch) (the |my )?(ringer|ringtone|sound) (back )?on\\b",
         "\\b(unmute|unsilence) (my |the )?(phone|ringer)\\b",
         "\\b(normal|sound|ring) mode\\b",
-        "\\bturn off (silent|vibrate)( mode)?\\b"
+        "\\bturn off (silent|vibrate)( mode)?\\b",
+        "\\b(?:take|turn|get) (?:my |the )?phone off (?:of )?(?:silent|vibrate)\\b"
       ],
       "action": "ringer",
       "params": {
@@ -1731,7 +1737,8 @@
       "tier": "less_common",
       "patterns": [
         "\\b(?:take|grab|capture) a screen ?shot\\b",
-        "^screen ?shot(?: (?:this|that|it|the screen))?$"
+        "^screen ?shot(?: (?:this|that|it|the screen))?$",
+        "\\bcapture (?:the |my |this )?screen\\b"
       ],
       "action": "hands",
       "params": {
@@ -1849,7 +1856,8 @@
       "tier": "common",
       "patterns": [
         "\\b(flash ?light|torch)\\b",
-        "\\blights? (on|off)\\b"
+        "\\blights? (on|off)\\b",
+        "\\bi need (?:some |a )?light\\b"
       ],
       "action": "flashlight"
     },
@@ -2455,7 +2463,8 @@
       "category": "Small talk",
       "tier": "common",
       "patterns": [
-        "^(good ?night|night night|nighty night|i'?m going to (bed|sleep)|time for bed)$"
+        "^(good ?night|night night|nighty night|i'?m going to (bed|sleep)|time for bed)$",
+        "^(?:i'?m |we'?re )?(?:heading|going|off|gonna go|about to go) to (?:bed|sleep)(?: now)?$"
       ],
       "action": "say",
       "params": {
